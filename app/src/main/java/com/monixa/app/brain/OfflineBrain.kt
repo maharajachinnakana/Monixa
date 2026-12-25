@@ -3,6 +3,10 @@ package com.monixa.app.brain
 import android.content.Context
 import android.content.Intent
 import android.os.BatteryManager
+import com.monixa.app.reminder.Reminder
+import com.monixa.app.reminder.ReminderParser
+import com.monixa.app.reminder.ReminderScheduler
+import com.monixa.app.reminder.ReminderStore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -29,6 +33,25 @@ class OfflineBrain(private val context: Context, private val memory: com.monixa.
             }
             t.contains("what do you remember") || t.contains("enna nyabagam") ->
                 memory.allFacts().ifEmpty { "Innum onnum nyabagam illa." }.joinToString("\n")
+            t.contains("list reminder") || t.contains("reminders enna") || t == "reminders" -> {
+                val list = ReminderStore(context).all().filter { !it.done }
+                if (list.isEmpty()) "Reminders onnum illa."
+                else list.joinToString("\n") { r ->
+                    SimpleDateFormat("dd MMM hh:mm a", Locale.getDefault()).format(Date(r.timeMillis)) + " — " + r.text
+                }
+            }
+            t.contains("remind") || t.contains("alarm") -> {
+                val parsed = ReminderParser.parse(text)
+                if (parsed == null) {
+                    "Reminder puriyala. Try: 'remind me to call customer at 7 pm' illa 'set alarm 6 am'."
+                } else {
+                    val (what, whenMillis) = parsed
+                    val r = Reminder(whenMillis, what, whenMillis)
+                    ReminderStore(context).add(r)
+                    ReminderScheduler(context).schedule(r)
+                    "Ok, reminder vechutten: $what — " + SimpleDateFormat("dd MMM hh:mm a", Locale.getDefault()).format(Date(whenMillis)) + ". Time vantha notification varum."
+                }
+            }
             t.contains("open settings") -> {
                 openApp("com.android.settings"); "Settings open panniten."
             }

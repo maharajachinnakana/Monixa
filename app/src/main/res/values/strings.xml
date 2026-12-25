@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Monixa</string>
+    <string name="accessibility_description">Monixa screen help: reads the current screen text (not passwords) so it can answer your doubt while you work. Enable only if you want this.</string>
+</resources>

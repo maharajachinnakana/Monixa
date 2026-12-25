@@ -1,21 +1,45 @@
 package com.monixa.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.monixa.app.brain.Orchestrator
 import com.monixa.app.control.MonixaControl
 import com.monixa.app.control.MonixaMode
 import com.monixa.app.voice.VoiceEngine
+
+/**
+ * v0.6 Siri-like voice-first UI.
+ * Dashboard is only for manual control: Silent / Sound / OFF.
+ * Everything else is voice-first: big orb, tap to talk, orb animates while listening/speaking.
+ * Answers open in a bottom popup card. Text, voice and image input live inside that popup.
+ * Image analysis is v0.7 — v0.6 only picks and shows the image.
+ */
+enum class VoiceState { IDLE, LISTENING, THINKING, SPEAKING }
 
 class MainActivity : ComponentActivity() {
     private lateinit var orchestrator: Orchestrator
@@ -47,73 +71,162 @@ class MainActivity : ComponentActivity() {
     @Composable
     fun MonixaScreen() {
         var input by remember { mutableStateOf("") }
-        var answer by remember { mutableStateOf("Vanakkam! Naan Monixa. Pesunga, illa type pannunga.") }
+        var answer by remember { mutableStateOf("Vanakkam! Naan Monixa. Orb-a tap panni pesunga.") }
         var mode by remember { mutableStateOf(if (orchestrator.isOnline()) "online" else "offline") }
         var apiKey by remember { mutableStateOf(orchestrator.memoryStore().getApiKey()) }
-        var listening by remember { mutableStateOf(false) }
         var controlMode by remember { mutableStateOf(control.mode()) }
+        var voiceState by remember { mutableStateOf(VoiceState.IDLE) }
+        var showAnswer by remember { mutableStateOf(false) }
+        var showSettings by remember { mutableStateOf(false) }
+        var pickedImage by remember { mutableStateOf<Uri?>(null) }
+
+        val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            pickedImage = uri
+            if (uri != null) {
+                answer = "Image receive panniten. Image analysis v0.7-la varum — ippo text/voice-la kekkalam."
+                showAnswer = true
+            }
+        }
+
+        val infinite = rememberInfiniteTransition(label = "orb")
+        val pulse by infinite.animateFloat(
+            initialValue = 1f,
+            targetValue = if (voiceState == VoiceState.IDLE) 1f else 1.18f,
+            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+            label = "pulse"
+        )
+        val statusText = when (voiceState) {
+            VoiceState.IDLE -> "Tap the orb and speak"
+            VoiceState.LISTENING -> "Listening..."
+            VoiceState.THINKING -> "Thinking..."
+            VoiceState.SPEAKING -> "Monixa speaking..."
+        }
 
         fun ask(text: String) {
             if (text.isBlank()) return
             if (control.isOff()) {
-                answer = "Monixa OFF-la irukku. Dashboard-la SILENT illa SOUND select pannunga."
+                answer = "Monixa OFF-la irukku. SILENT illa SOUND select pannunga."
+                showAnswer = true
+                voiceState = VoiceState.IDLE
                 return
             }
+            voiceState = VoiceState.THINKING
             val (reply, usedMode) = orchestrator.answer(text)
             answer = reply
             mode = usedMode
-            if (control.canSpeakWhenAsked()) voice.speak(reply.take(500))
+            showAnswer = true
+            if (control.canSpeakWhenAsked()) {
+                voiceState = VoiceState.SPEAKING
+                voice.speak(reply.take(500))
+                voiceState = VoiceState.IDLE
+            } else {
+                voiceState = VoiceState.IDLE
+            }
+        }
+
+        fun startListening() {
+            if (control.isOff()) {
+                answer = "Monixa OFF-la irukku. SILENT illa SOUND select pannunga."
+                showAnswer = true
+                return
+            }
+            voiceState = VoiceState.LISTENING
+            voice.listen("en-IN", onResult = { heard ->
+                input = heard
+                ask(heard)
+            }, onError = { err ->
+                voiceState = VoiceState.IDLE
+                answer = err
+                showAnswer = true
+            })
         }
 
         MaterialTheme {
-            Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
-                Text("MONIXA", style = MaterialTheme.typography.headlineMedium)
-                Text(if (mode == "online") "Online mode — internet + Gemini" else "Offline mode — internet illa, local brain", style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(8.dp))
-                Row {
-                    Button(onClick = { control.setMode(MonixaMode.SILENT); controlMode = MonixaMode.SILENT; answer = "Silent mode: koopitta mattum pesuven." }) { Text("Silent") }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = { control.setMode(MonixaMode.SOUND); controlMode = MonixaMode.SOUND; answer = "Sound mode: suggestion kudukkalam, pesalam." }) { Text("Sound") }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = { control.setMode(MonixaMode.OFF); controlMode = MonixaMode.OFF; voice.destroy(); answer = "Monixa OFF. Ellam stop." }) { Text("OFF") }
+            Column(
+                modifier = Modifier.fillMaxSize().padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("MONIXA", style = MaterialTheme.typography.titleLarge)
+                    Text(if (mode == "online") "Online" else "Offline", style = MaterialTheme.typography.bodyMedium)
                 }
-                Text("Control: $controlMode", style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.height(16.dp))
-                Text(answer, modifier = Modifier.weight(1f))
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    label = { Text("Kelunga... / Ask...") },
-                    modifier = Modifier.fillMaxWidth()
-                )
                 Spacer(Modifier.height(8.dp))
-                Row {
-                    Button(onClick = { ask(input); input = "" }) { Text("Ask") }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = {
-                        listening = true
-                        voice.listen("en-IN", onResult = { heard ->
-                            listening = false
-                            input = heard
-                            ask(heard)
-                        }, onError = { err ->
-                            listening = false
-                            answer = err
-                        })
-                    }) { Text(if (listening) "Listening..." else "🎤 Pesunga") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { control.setMode(MonixaMode.SILENT); controlMode = MonixaMode.SILENT }) { Text("Silent") }
+                    Button(onClick = { control.setMode(MonixaMode.SOUND); controlMode = MonixaMode.SOUND }) { Text("Sound") }
+                    Button(onClick = { control.setMode(MonixaMode.OFF); controlMode = MonixaMode.OFF; voiceState = VoiceState.IDLE }) { Text("OFF") }
+                }
+                Text("Control: $controlMode", style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(32.dp))
+                Box(
+                    modifier = Modifier.size(200.dp).scale(pulse)
+                        .clip(CircleShape)
+                        .background(Color(0xFF7C4DFF))
+                        .clickable { startListening() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("🎤", style = MaterialTheme.typography.displayMedium)
                 }
                 Spacer(Modifier.height(16.dp))
-                Text("Settings — Gemini API key (online-ku mattum, optional)", style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = apiKey,
-                    onValueChange = { apiKey = it },
-                    label = { Text("Gemini API key") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Button(onClick = {
-                    orchestrator.memoryStore().setApiKey(apiKey)
-                    answer = "API key save panniten. Internet iruntha online mode work aagum."
-                }) { Text("Save key") }
+                Text(statusText, style = MaterialTheme.typography.bodyLarge)
+                Text("Tap orb to talk — Siri maari", style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(16.dp))
+                TextButton(onClick = { showSettings = !showSettings }) {
+                    Text(if (showSettings) "Hide settings" else "Settings — Gemini free key")
+                }
+                if (showSettings) {
+                    Text("Free key: aistudio.google.com → Get API key → Create. Card vendaam.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = apiKey,
+                        onValueChange = { apiKey = it },
+                        label = { Text("Gemini API key") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = {
+                            orchestrator.memoryStore().setApiKey(apiKey)
+                            answer = "API key save panniten. Internet iruntha online mode work aagum."
+                            showAnswer = true
+                        }) { Text("Save key") }
+                        Button(onClick = {
+                            val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/app/apikey"))
+                            startActivity(i)
+                        }) { Text("Get free key") }
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                if (showAnswer) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(answer)
+                            if (pickedImage != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Text("Image selected: ${pickedImage?.lastPathSegment}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = input,
+                                onValueChange = { input = it },
+                                label = { Text("Type here...") },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { ask(input); input = "" }) { Text("Ask") }
+                                Button(onClick = { startListening() }) { Text("🎤 Speak") }
+                                Button(onClick = { imagePicker.launch("image/*") }) { Text("Image") }
+                                TextButton(onClick = { showAnswer = false }) { Text("Close") }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

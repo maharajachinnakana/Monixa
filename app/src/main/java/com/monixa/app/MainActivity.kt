@@ -74,6 +74,8 @@ class MainActivity : ComponentActivity() {
         var answer by remember { mutableStateOf("Vanakkam! Naan Monixa. Orb-a tap panni pesunga.") }
         var mode by remember { mutableStateOf(if (orchestrator.isOnline()) "online" else "offline") }
         var apiKey by remember { mutableStateOf(orchestrator.memoryStore().getApiKey()) }
+        var openRouterKey by remember { mutableStateOf(orchestrator.memoryStore().getOpenRouterKey()) }
+        var groqKey by remember { mutableStateOf(orchestrator.memoryStore().getGroqKey()) }
         var controlMode by remember { mutableStateOf(control.mode()) }
         var voiceState by remember { mutableStateOf(VoiceState.IDLE) }
         var showAnswer by remember { mutableStateOf(false) }
@@ -186,12 +188,26 @@ class MainActivity : ComponentActivity() {
                         label = { Text("Gemini API key") },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = openRouterKey,
+                        onValueChange = { openRouterKey = it },
+                        label = { Text("OpenRouter key (backup, free)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = groqKey,
+                        onValueChange = { groqKey = it },
+                        label = { Text("Groq key (backup, free)") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             orchestrator.memoryStore().setApiKey(apiKey)
-                            answer = "API key save panniten. Internet iruntha online mode work aagum."
+                            orchestrator.memoryStore().setOpenRouterKey(openRouterKey)
+                            orchestrator.memoryStore().setGroqKey(groqKey)
+                            answer = "Keys save panniten. Order: Gemini → OpenRouter → Groq → Offline."
                             showAnswer = true
-                        }) { Text("Save key") }
+                        }) { Text("Save keys") }
                         Button(onClick = {
                             val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/app/apikey"))
                             startActivity(i)

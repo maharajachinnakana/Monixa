@@ -7,6 +7,7 @@ import com.monixa.app.reminder.Reminder
 import com.monixa.app.reminder.ReminderParser
 import com.monixa.app.reminder.ReminderScheduler
 import com.monixa.app.reminder.ReminderStore
+import com.monixa.app.teacher.TeacherEngine
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -33,6 +34,15 @@ class OfflineBrain(private val context: Context, private val memory: com.monixa.
             }
             t.contains("what do you remember") || t.contains("enna nyabagam") ->
                 memory.allFacts().ifEmpty { "Innum onnum nyabagam illa." }.joinToString("\n")
+            t.startsWith("teach me") || t.startsWith("explain") || t.startsWith("learn") || t.startsWith("quiz me") -> {
+                val topic = text.substringAfter("teach me ", "")
+                    .substringAfter("explain ", "")
+                    .substringAfter("learn ", "")
+                    .substringAfter("quiz me on ", "")
+                    .substringAfter("quiz me ", "").ifBlank { text }
+                if (t.startsWith("quiz")) TeacherEngine(context).quiz(topic)
+                else TeacherEngine(context).offlineLesson(topic)
+            }
             t.contains("list reminder") || t.contains("reminders enna") || t == "reminders" -> {
                 val list = ReminderStore(context).all().filter { !it.done }
                 if (list.isEmpty()) "Reminders onnum illa."

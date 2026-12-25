@@ -32,8 +32,10 @@ class OfflineBrain(private val context: Context, private val memory: com.monixa.
                 memory.saveFact(fact)
                 "Ok, nyabagam vechutten: $fact"
             }
-            t.contains("what do you remember") || t.contains("enna nyabagam") ->
-                memory.allFacts().ifEmpty { "Innum onnum nyabagam illa." }.joinToString("\n")
+            t.contains("what do you remember") || t.contains("enna nyabagam") -> {
+                val facts = memory.allFacts()
+                if (facts.isEmpty()) "Innum onnum nyabagam illa." else facts.joinToString("\n")
+            }
             t.startsWith("teach me") || t.startsWith("explain") || t.startsWith("learn") || t.startsWith("quiz me") -> {
                 val topic = text.substringAfter("teach me ", "")
                     .substringAfter("explain ", "")

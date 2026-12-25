@@ -1,0 +1,42 @@
+package com.monixa.app.brain
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import com.monixa.app.memory.MemoryStore
+
+/**
+ * Orchestrator: decides Offline vs Online for every question.
+ * Offline first if no internet. Online only if internet + API key present.
+ * Never pretends an online answer came from offline, and vice versa.
+ */
+class Orchestrator(context: Context) {
+    private val appContext = context.applicationContext
+    private val memory = MemoryStore(appContext)
+    private val offline = OfflineBrain(appContext, memory)
+
+    fun isOnline(): Boolean {
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val net = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(net) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    fun answer(question: String): Pair<String, String> {
+        // Returns (answer, mode) where mode is "offline" or "online"
+        if (!isOnline()) {
+            return offline.answer(question) to "offline"
+        }
+        val key = memory.getApiKey()
+        if (key.isBlank()) {
+            return offline.answer(question) + "\n\n[Online-ku Gemini API key Settings-la add pannunga, appo internet search + smart answer kedaikkum.]" to "offline"
+        }
+        val online = OnlineBrain(key).answer(question)
+        if (online == "ONLINE_FAILED" || online == "ONLINE_KEY_MISSING") {
+            return offline.answer(question) + "\n\n[Online brain fail aachu, offline answer thaan ithu.]" to "offline"
+        }
+        return online to "online"
+    }
+
+    fun memoryStore(): MemoryStore = memory
+}

@@ -31,6 +31,18 @@ class Orchestrator(context: Context) {
         if (key.isBlank()) {
             return offline.answer(question) + "\n\n[Online-ku Gemini API key Settings-la add pannunga, appo internet search + smart answer kedaikkum.]" to "offline"
         }
+        // Research questions: search first, then Gemini, then save the fact for offline use.
+        val lower = question.lowercase()
+        val isResearch = lower.contains("search") || lower.contains("research") || lower.contains("latest") || lower.contains("news") || lower.contains("what is") || lower.contains("enna") || lower.contains("eppadi")
+        if (isResearch) {
+            val tavilyKey = memory.getTavilyKey()
+            val researcher = com.monixa.app.research.ResearchEngine(tavilyKey, key)
+            val researched = researcher.research(question) { prompt -> OnlineBrain(key).answer(prompt) }
+            if (researched != "ONLINE_FAILED") {
+                memory.saveFact(researched.take(500))
+                return researched to "online-research"
+            }
+        }
         val online = OnlineBrain(key).answer(question)
         if (online == "ONLINE_FAILED" || online == "ONLINE_KEY_MISSING") {
             return offline.answer(question) + "\n\n[Online brain fail aachu, offline answer thaan ithu.]" to "offline"

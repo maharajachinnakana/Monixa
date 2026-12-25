@@ -28,8 +28,8 @@ class Orchestrator(context: Context) {
             return offline.answer(question) to "offline"
         }
         val key = memory.getApiKey()
-        if (key.isBlank()) {
-            return offline.answer(question) + "\n\n[Online-ku Gemini API key Settings-la add pannunga, appo internet search + smart answer kedaikkum.]" to "offline"
+        if (key.isBlank() && memory.getOpenRouterKey().isBlank() && memory.getGroqKey().isBlank()) {
+            return offline.answer(question) + "\n\n[Online-ku Gemini / OpenRouter / Groq key Settings-la add pannunga, appo internet search + smart answer kedaikkum.]" to "offline"
         }
         // Teacher questions: use the teacher prompt, then save the lesson for offline reuse.
         val lower = question.lowercase()
@@ -54,11 +54,26 @@ class Orchestrator(context: Context) {
                 return researched to "online-research"
             }
         }
-        val online = OnlineBrain(key).answer(question)
-        if (online == "ONLINE_FAILED" || online == "ONLINE_KEY_MISSING") {
-            return offline.answer(question) + "\n\n[Online brain fail aachu, offline answer thaan ithu.]" to "offline"
+        // Fallback chain: Gemini -> OpenRouter :free -> Groq -> Offline.
+        val gemini = OnlineBrain(key).answer(question)
+        if (gemini != "ONLINE_FAILED" && gemini != "ONLINE_KEY_MISSING") {
+            return gemini to "online-gemini"
         }
-        return online to "online"
+        val openRouterKey = memory.getOpenRouterKey()
+        if (openRouterKey.isNotBlank()) {
+            val openRouter = OpenRouterBrain(openRouterKey).answer(question)
+            if (openRouter != "ONLINE_FAILED" && openRouter != "ONLINE_KEY_MISSING") {
+                return openRouter to "online-openrouter"
+            }
+        }
+        val groqKey = memory.getGroqKey()
+        if (groqKey.isNotBlank()) {
+            val groq = GroqBrain(groqKey).answer(question)
+            if (groq != "ONLINE_FAILED" && groq != "ONLINE_KEY_MISSING") {
+                return groq to "online-groq"
+            }
+        }
+        return offline.answer(question) + "\n\n[Online brains fail aachu (Gemini/OpenRouter/Groq), offline answer thaan ithu.]" to "offline"
     }
 
     fun memoryStore(): MemoryStore = memory

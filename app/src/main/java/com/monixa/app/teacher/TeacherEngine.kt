@@ -27,12 +27,11 @@ class TeacherEngine(private val context: Context) {
 
     fun offlineLesson(topic: String): String {
         val key = offlineLessons.keys.firstOrNull { topic.lowercase().contains(it) }
-        val lesson = if (key != null) offlineLessons[key] else null
-        if (lesson != null) {
-            progress.markLearned(key)
-            return lesson + "\n\n[Offline lesson — saved pack-la irunthu. Online iruntha pudhu topic-a research panni save pannuven.]"
-        }
-        return "Offline-la '$topic' pathi lesson innum save aagala. Online iruntha research panni explain pannuven, apparam athu offline-la save aagum. Skill pack update pannunga."
+            ?: return "Offline-la '$topic' pathi lesson innum save aagala. Online iruntha research panni explain pannuven, apparam athu offline-la save aagum. Skill pack update pannunga."
+        val lesson = offlineLessons[key]
+            ?: return "Offline-la '$topic' pathi lesson innum save aagala."
+        progress.markLearned(key)
+        return lesson + "\n\n[Offline lesson — saved pack-la irunthu. Online iruntha pudhu topic-a research panni save pannuven.]"
     }
 
     fun onlinePrompt(topic: String, level: String): String {

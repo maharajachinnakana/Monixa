@@ -1,0 +1,31 @@
+package com.monixa.app.memory
+
+import android.content.Context
+
+/**
+ * v0.1 memory: SharedPreferences only, user-approved facts.
+ * Room database comes in Phase 8. No silent storage of sensitive info.
+ * User can delete all facts from Settings (clearFacts()).
+ */
+class MemoryStore(context: Context) {
+    private val prefs = context.getSharedPreferences("monixa_memory", Context.MODE_PRIVATE)
+
+    fun saveFact(fact: String) {
+        val facts = allFacts().toMutableSet()
+        facts.add(fact.trim())
+        prefs.edit().putStringSet("facts", facts).apply()
+    }
+
+    fun allFacts(): Set<String> = prefs.getStringSet("facts", emptySet()) ?: emptySet()
+
+    fun clearFacts() {
+        prefs.edit().remove("facts").apply()
+    }
+
+    fun getApiKey(): String = prefs.getString("gemini_api_key", "") ?: ""
+
+    fun setApiKey(key: String) {
+        // v0.1: SharedPreferences. Phase 6 moves this to Android Keystore / EncryptedSharedPreferences.
+        prefs.edit().putString("gemini_api_key", key.trim()).apply()
+    }
+}

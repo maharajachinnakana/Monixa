@@ -27,6 +27,8 @@ class OfflineBrain(private val context: Context, private val memory: com.monixa.
                 "Inniku date " + SimpleDateFormat("dd MMMM yyyy", Locale.getDefault()).format(Date()) + "."
             t.contains("battery") ->
                 "Battery " + batteryPercent() + "% irukku."
+            t.contains("your name") || t.contains("who are you") || t.contains("what is your name") ->
+                "Naan Monixa, unga personal voice AI. Offline-la time, date, battery, reminder, teacher lesson solluven. Internet + Gemini key iruntha online-la search panni smart-a answer pannuven."
             t.startsWith("remember ") || t.startsWith("nyabagam") -> {
                 val fact = text.substringAfter("remember ", "").ifBlank { text }
                 memory.saveFact(fact)

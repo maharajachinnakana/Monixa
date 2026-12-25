@@ -1,0 +1,72 @@
+package com.monixa.app.brain
+
+import android.content.Context
+import android.content.Intent
+import android.os.BatteryManager
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Offline brain: no internet, no API key needed.
+ * Only local commands. This is what makes MONIXA work without internet.
+ */
+class OfflineBrain(private val context: Context, private val memory: com.monixa.app.memory.MemoryStore) {
+
+    fun answer(text: String): String {
+        val t = text.trim().lowercase(Locale.ROOT)
+        return when {
+            t.contains("time") || t.contains("neram") || t.contains("மணி") ->
+                "Ippo time " + SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date()) + "."
+            t.contains("date") || t.contains("today") || t.contains("inru") || t.contains("இன்று") ->
+                "Inniku date " + SimpleDateFormat("dd MMMM yyyy", Locale.getDefault()).format(Date()) + "."
+            t.contains("battery") ->
+                "Battery " + batteryPercent() + "% irukku."
+            t.startsWith("remember ") || t.startsWith("nyabagam") -> {
+                val fact = text.substringAfter("remember ", "").ifBlank { text }
+                memory.saveFact(fact)
+                "Ok, nyabagam vechutten: $fact"
+            }
+            t.contains("what do you remember") || t.contains("enna nyabagam") ->
+                memory.allFacts().ifEmpty { "Innum onnum nyabagam illa." }.joinToString("\n")
+            t.contains("open settings") -> {
+                openApp("com.android.settings"); "Settings open panniten."
+            }
+            t.contains("hello") || t.contains("hi") || t.contains("vanakkam") || t.contains("வணக்கம்") ->
+                "Vanakkam! Naan Monixa. Internet illa-naalum naan offline-la work pannuven. Time, date, battery kekkalam, illa 'remember ...' nu solli nyabagam veikkalam."
+            else -> {
+                val calc = tryCalculate(t)
+                if (calc != null) "Answer: $calc"
+                else "Internet illa, offline mode-la irukken. Ippo time, date, battery, simple calculation, illa 'remember' mattum panna mudiyum. Internet vantha, online brain-la search panni answer pannuven."
+            }
+        }
+    }
+
+    private fun batteryPercent(): Int {
+        val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        return bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+    }
+
+    private fun openApp(pkg: String) {
+        val intent = context.packageManager.getLaunchIntentForPackage(pkg)
+        if (intent != null) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        }
+    }
+
+    private fun tryCalculate(t: String): Double? {
+        // Very small calculator: "12 + 5", "20 * 3" only. No eval of arbitrary code.
+        val parts = t.split(" ")
+        if (parts.size != 3) return null
+        val a = parts[0].toDoubleOrNull() ?: return null
+        val b = parts[2].toDoubleOrNull() ?: return null
+        return when (parts[1]) {
+            "+" -> a + b
+            "-" -> a - b
+            "*", "x" -> a * b
+            "/" -> if (b != 0.0) a / b else null
+            else -> null
+        }
+    }
+}

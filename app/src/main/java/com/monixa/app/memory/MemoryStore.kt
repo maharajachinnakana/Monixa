@@ -34,4 +34,16 @@ class MemoryStore(context: Context) {
     fun setTavilyKey(key: String) {
         prefs.edit().putString("tavily_api_key", key.trim()).apply()
     }
+
+    fun getOpenRouterKey(): String = prefs.getString("openrouter_api_key", "") ?: ""
+
+    fun setOpenRouterKey(key: String) {
+        prefs.edit().putString("openrouter_api_key", key.trim()).apply()
+    }
+
+    fun getGroqKey(): String = prefs.getString("groq_api_key", "") ?: ""
+
+    fun setGroqKey(key: String) {
+        prefs.edit().putString("groq_api_key", key.trim()).apply()
+    }
 }

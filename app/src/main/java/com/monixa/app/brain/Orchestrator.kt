@@ -31,8 +31,19 @@ class Orchestrator(context: Context) {
         if (key.isBlank()) {
             return offline.answer(question) + "\n\n[Online-ku Gemini API key Settings-la add pannunga, appo internet search + smart answer kedaikkum.]" to "offline"
         }
-        // Research questions: search first, then Gemini, then save the fact for offline use.
+        // Teacher questions: use the teacher prompt, then save the lesson for offline reuse.
         val lower = question.lowercase()
+        val isTeach = lower.startsWith("teach me") || lower.startsWith("explain") || lower.startsWith("learn") || lower.startsWith("quiz me")
+        if (isTeach) {
+            val topic = question.substringAfter("teach me ", "").substringAfter("explain ", "").substringAfter("learn ", "").ifBlank { question }
+            val teacher = com.monixa.app.teacher.TeacherEngine(appContext)
+            val lesson = OnlineBrain(key).answer(teacher.onlinePrompt(topic, "beginner"))
+            if (lesson != "ONLINE_FAILED") {
+                memory.saveFact(lesson.take(500))
+                return lesson to "online-teacher"
+            }
+        }
+        // Research questions: search first, then Gemini, then save the fact for offline use.
         val isResearch = lower.contains("search") || lower.contains("research") || lower.contains("latest") || lower.contains("news") || lower.contains("what is") || lower.contains("enna") || lower.contains("eppadi")
         if (isResearch) {
             val tavilyKey = memory.getTavilyKey()

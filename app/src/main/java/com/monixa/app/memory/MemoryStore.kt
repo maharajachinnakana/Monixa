@@ -28,4 +28,10 @@ class MemoryStore(context: Context) {
         // v0.1: SharedPreferences. Phase 6 moves this to Android Keystore / EncryptedSharedPreferences.
         prefs.edit().putString("gemini_api_key", key.trim()).apply()
     }
+
+    fun getTavilyKey(): String = prefs.getString("tavily_api_key", "") ?: ""
+
+    fun setTavilyKey(key: String) {
+        prefs.edit().putString("tavily_api_key", key.trim()).apply()
+    }
 }

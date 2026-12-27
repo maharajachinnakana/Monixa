@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
@@ -82,7 +83,10 @@ class MainActivity : ComponentActivity() {
         var showSettings by remember { mutableStateOf(false) }
         var pickedImage by remember { mutableStateOf<Uri?>(null) }
 
-        val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        // Must use rememberLauncherForActivityResult inside Compose. Calling the
+        // Activity's registerForActivityResult during composition crashes on launch
+        // ("must call register before they are STARTED").
+        val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             pickedImage = uri
             if (uri != null) {
                 answer = "Image receive panniten. Image analysis v0.7-la varum — ippo text/voice-la kekkalam."
@@ -113,17 +117,27 @@ class MainActivity : ComponentActivity() {
                 return
             }
             voiceState = VoiceState.THINKING
-            val (reply, usedMode) = orchestrator.answer(text)
-            answer = reply
-            mode = usedMode
-            showAnswer = true
-            if (control.canSpeakWhenAsked()) {
-                voiceState = VoiceState.SPEAKING
-                voice.speak(reply.take(500))
-                voiceState = VoiceState.IDLE
-            } else {
-                voiceState = VoiceState.IDLE
-            }
+            // Online brains do network calls — must not run on the main thread
+            // (NetworkOnMainThreadException crashes the app when asking online).
+            Thread {
+                val (reply, usedMode) = try {
+                    orchestrator.answer(text)
+                } catch (e: Exception) {
+                    "Sorry, oru error aachu: ${e.message}" to "offline"
+                }
+                runOnUiThread {
+                    answer = reply
+                    mode = usedMode
+                    showAnswer = true
+                    if (control.canSpeakWhenAsked()) {
+                        voiceState = VoiceState.SPEAKING
+                        voice.speak(reply.take(500))
+                        voiceState = VoiceState.IDLE
+                    } else {
+                        voiceState = VoiceState.IDLE
+                    }
+                }
+            }.start()
         }
 
         fun startListening() {

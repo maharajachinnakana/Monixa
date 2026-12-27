@@ -31,6 +31,7 @@ import androidx.core.content.ContextCompat
 import com.monixa.app.brain.Orchestrator
 import com.monixa.app.control.MonixaControl
 import com.monixa.app.control.MonixaMode
+import com.monixa.app.control.WakeWordService
 import com.monixa.app.voice.VoiceEngine
 
 /**
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
         var voiceState by remember { mutableStateOf(VoiceState.IDLE) }
         var showAnswer by remember { mutableStateOf(false) }
         var showSettings by remember { mutableStateOf(false) }
+        var listeningOn by remember { mutableStateOf(false) }
         var pickedImage by remember { mutableStateOf<Uri?>(null) }
 
         // Must use rememberLauncherForActivityResult inside Compose. Calling the
@@ -190,6 +192,19 @@ class MainActivity : ComponentActivity() {
                 Spacer(Modifier.height(16.dp))
                 Text(statusText, style = MaterialTheme.typography.bodyLarge)
                 Text("Tap orb to talk — Siri maari", style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = {
+                    listeningOn = !listeningOn
+                    val svc = Intent(this@MainActivity, WakeWordService::class.java)
+                    if (listeningOn) {
+                        ContextCompat.startForegroundService(this@MainActivity, svc)
+                        answer = "\"Hey Monixa\" listening ON. App-a close pannalum, koopitta pesuven. Battery konjam adhigam use aagum."
+                    } else {
+                        stopService(svc)
+                        answer = "\"Hey Monixa\" listening OFF."
+                    }
+                    showAnswer = true
+                }) { Text(if (listeningOn) "Hey Monixa listening: ON" else "Hey Monixa listening: OFF") }
                 Spacer(Modifier.height(16.dp))
                 TextButton(onClick = { showSettings = !showSettings }) {
                     Text(if (showSettings) "Hide settings" else "Settings — Gemini free key")

@@ -11,15 +11,15 @@ android {
         applicationId = "com.monixa.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "0.7.1"
+        versionCode = 9
+        versionName = "0.7.2"
     }
     // Fixed debug keystore in the repo so every GitHub Actions build signs with the
     // SAME key. Without this, each runner generates its own debug key and Android
     // refuses to update the installed app ("App not installed").
     // Debug key only — never use for a Play Store release build.
     signingConfigs {
-        getByName("debug") {
+        create("monixaDebug") {
             // Keystore is stored base64-encoded in the repo (debug.keystore.b64) and
             // decoded here at build time, so the binary key survives GitHub pushes.
             val decodedKeystore = file("$buildDir/debug.keystore")
@@ -35,7 +35,7 @@ android {
     }
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("monixaDebug")
         }
         release {
             isMinifyEnabled = false

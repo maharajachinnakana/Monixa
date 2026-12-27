@@ -25,8 +25,10 @@ class MemoryStore(context: Context) {
     fun getApiKey(): String = prefs.getString("gemini_api_key", "") ?: ""
 
     fun setApiKey(key: String) {
-        // v0.1: SharedPreferences. Phase 6 moves this to Android Keystore / EncryptedSharedPreferences.
-        prefs.edit().putString("gemini_api_key", key.trim()).apply()
+        // Auto-extract the key if the user pastes a whole curl command by mistake.
+        val extracted = Regex("""(AQ\.[A-Za-z0-9_\-]+|AIza[A-Za-z0-9_\-]+)""")
+            .find(key)?.value ?: key.trim()
+        prefs.edit().putString("gemini_api_key", extracted).apply()
     }
 
     fun getTavilyKey(): String = prefs.getString("tavily_api_key", "") ?: ""
@@ -38,12 +40,14 @@ class MemoryStore(context: Context) {
     fun getOpenRouterKey(): String = prefs.getString("openrouter_api_key", "") ?: ""
 
     fun setOpenRouterKey(key: String) {
-        prefs.edit().putString("openrouter_api_key", key.trim()).apply()
+        val extracted = Regex("""(sk-or-[A-Za-z0-9_\-]+)""").find(key)?.value ?: key.trim()
+        prefs.edit().putString("openrouter_api_key", extracted).apply()
     }
 
     fun getGroqKey(): String = prefs.getString("groq_api_key", "") ?: ""
 
     fun setGroqKey(key: String) {
-        prefs.edit().putString("groq_api_key", key.trim()).apply()
+        val extracted = Regex("""(gsk_[A-Za-z0-9_\-]+)""").find(key)?.value ?: key.trim()
+        prefs.edit().putString("groq_api_key", extracted).apply()
     }
 }

@@ -13,8 +13,8 @@ android {
         applicationId = "com.monixa.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "0.7.4"
+        versionCode = 12
+        versionName = "0.8.0"
     }
     // Fixed debug keystore in the repo so every GitHub Actions build signs with the
     // SAME key. Without this, each runner generates its own debug key and Android

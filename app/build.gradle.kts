@@ -20,7 +20,14 @@ android {
     // Debug key only — never use for a Play Store release build.
     signingConfigs {
         getByName("debug") {
-            storeFile = file("debug.keystore")
+            // Keystore is stored base64-encoded in the repo (debug.keystore.b64) and
+            // decoded here at build time, so the binary key survives GitHub pushes.
+            val decodedKeystore = file("$buildDir/debug.keystore")
+            decodedKeystore.parentFile.mkdirs()
+            decodedKeystore.writeBytes(
+                java.util.Base64.getDecoder().decode(file("debug.keystore.b64").readText().trim())
+            )
+            storeFile = decodedKeystore
             storePassword = "android"
             keyAlias = "monixa-debug"
             keyPassword = "android"

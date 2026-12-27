@@ -16,6 +16,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -161,7 +163,7 @@ class MainActivity : ComponentActivity() {
 
         MaterialTheme {
             Column(
-                modifier = Modifier.fillMaxSize().padding(20.dp),
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
@@ -243,7 +245,7 @@ class MainActivity : ComponentActivity() {
                         }) { Text("Get free key") }
                     }
                 }
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(16.dp))
                 if (showAnswer) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),

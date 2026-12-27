@@ -11,10 +11,25 @@ android {
         applicationId = "com.monixa.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 7
+        versionName = "0.7.0"
+    }
+    // Fixed debug keystore in the repo so every GitHub Actions build signs with the
+    // SAME key. Without this, each runner generates its own debug key and Android
+    // refuses to update the installed app ("App not installed").
+    // Debug key only — never use for a Play Store release build.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "monixa-debug"
+            keyPassword = "android"
+        }
     }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
         }

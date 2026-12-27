@@ -34,8 +34,8 @@ class VoiceEngine(private val context: Context) {
                 }
                 // Female voice: pick a female Tamil voice if the phone has one.
                 val female = tts?.voices?.firstOrNull { v ->
-                    v.locale.language == "ta" && v.name.contains("female", ignoreCase = true)
-                } ?: tts?.voices?.filter { it.locale.language == "ta" }
+                    v.locale.language == "ta" && v.name.contains("female", ignoreCase = true) && !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                } ?: tts?.voices?.filter { it.locale.language == "ta" && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
                     ?.maxByOrNull { it.quality }
                 if (female != null) tts?.voice = female
                 tts?.setSpeechRate(0.95f)

@@ -41,7 +41,8 @@ class VoiceEngine(private val context: Context) {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            // No EXTRA_PREFER_OFFLINE: with no offline language pack downloaded it
+            // fails with ERROR_LANGUAGE_UNAVAILABLE (13) — the "Voice error: 13" bug.
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
         recognizer?.setRecognitionListener(object : RecognitionListener {
@@ -49,7 +50,18 @@ class VoiceEngine(private val context: Context) {
                 val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                 if (!list.isNullOrEmpty()) onResult(list[0]) else onError("Kekkala, marupadiyum sollunga.")
             }
-            override fun onError(error: Int) { onError("Voice error: $error") }
+            override fun onError(error: Int) {
+                val msg = when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH -> "Kekkala, marupadiyum sollunga."
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Pesala, orb-a tap panni pesunga."
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Mic permission allow pannunga."
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                        "Internet illa, voice online-la thaan work aagum ippo."
+                    12, 13 -> "Intha language voice pack illa. Phone Settings-la Google voice typing language download pannunga, illa type panni kekkalam."
+                    else -> "Voice error $error, marupadiyum try pannunga."
+                }
+                onError(msg)
+            }
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {}

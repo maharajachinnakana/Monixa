@@ -21,7 +21,19 @@ class VoiceEngine(private val context: Context) {
     fun initTts(onReady: () -> Unit = {}) {
         tts = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.getDefault()
+                // Tamil voice first — Tanglish words sound wrong with a pure English voice.
+                // Falls back to Indian English, then device default, if no Tamil voice pack.
+                val tamil = Locale("ta", "IN")
+                val result = tts?.setLanguage(tamil)
+                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    val indianEnglish = Locale("en", "IN")
+                    val r2 = tts?.setLanguage(indianEnglish)
+                    if (r2 == TextToSpeech.LANG_MISSING_DATA || r2 == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        tts?.language = Locale.getDefault()
+                    }
+                }
+                tts?.setSpeechRate(0.95f)
+                tts?.setPitch(1.0f)
                 onReady()
             }
         }

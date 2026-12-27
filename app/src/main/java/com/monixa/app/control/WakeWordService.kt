@@ -56,7 +56,13 @@ class WakeWordService : Service() {
                 if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
                     tts?.language = Locale("en", "IN")
                 }
+                val female = tts?.voices?.firstOrNull { v ->
+                    v.locale.language == "ta" && v.name.contains("female", ignoreCase = true)
+                } ?: tts?.voices?.filter { it.locale.language == "ta" }
+                    ?.maxByOrNull { it.quality }
+                if (female != null) tts?.voice = female
                 tts?.setSpeechRate(0.95f)
+                tts?.setPitch(1.1f)
             }
         }
         startListening()

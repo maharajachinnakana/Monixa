@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -11,8 +13,8 @@ android {
         applicationId = "com.monixa.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "0.7.2"
+        versionCode = 10
+        versionName = "0.7.3"
     }
     // Fixed debug keystore in the repo so every GitHub Actions build signs with the
     // SAME key. Without this, each runner generates its own debug key and Android
@@ -25,7 +27,7 @@ android {
             val decodedKeystore = file("$buildDir/debug.keystore")
             decodedKeystore.parentFile.mkdirs()
             decodedKeystore.writeBytes(
-                java.util.Base64.getDecoder().decode(file("debug.keystore.b64").readText().trim())
+                Base64.getDecoder().decode(file("debug.keystore.b64").readText().trim())
             )
             storeFile = decodedKeystore
             storePassword = "android"

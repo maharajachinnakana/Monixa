@@ -51,7 +51,13 @@ class WakeWordService : Service() {
             startForeground(1, notification)
         }
         tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) tts?.language = Locale.getDefault()
+            if (status == TextToSpeech.SUCCESS) {
+                val result = tts?.setLanguage(Locale("ta", "IN"))
+                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts?.language = Locale("en", "IN")
+                }
+                tts?.setSpeechRate(0.95f)
+            }
         }
         startListening()
     }

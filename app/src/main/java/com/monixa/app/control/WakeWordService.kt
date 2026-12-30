@@ -152,7 +152,7 @@ class WakeWordService : Service() {
     }
 
     private fun speakThenListen(text: String) {
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "monixa-wake")
+        tts?.speak(com.monixa.app.voice.TanglishToTamil.convert(text), TextToSpeech.QUEUE_FLUSH, null, "monixa-wake")
         // Rough wait for speech to finish before listening again (avoids hearing itself).
         val waitMs = (text.length * 70L).coerceIn(1500L, 12000L)
         handler.postDelayed({ startListening() }, waitMs)

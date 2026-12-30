@@ -46,7 +46,7 @@ class VoiceEngine(private val context: Context) {
     }
 
     fun speak(text: String) {
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "monixa-1")
+        tts?.speak(TanglishToTamil.convert(text), TextToSpeech.QUEUE_FLUSH, null, "monixa-1")
     }
 
     fun listen(languageTag: String, onResult: (String) -> Unit, onError: (String) -> Unit) {

@@ -217,18 +217,21 @@ class MainActivity : ComponentActivity() {
                         value = apiKey,
                         onValueChange = { apiKey = it },
                         label = { Text("Gemini API key") },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = openRouterKey,
                         onValueChange = { openRouterKey = it },
                         label = { Text("OpenRouter key (backup, free)") },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = groqKey,
                         onValueChange = { groqKey = it },
                         label = { Text("Groq key (backup, free)") },
+                        singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -236,7 +239,7 @@ class MainActivity : ComponentActivity() {
                             orchestrator.memoryStore().setApiKey(apiKey)
                             orchestrator.memoryStore().setOpenRouterKey(openRouterKey)
                             orchestrator.memoryStore().setGroqKey(groqKey)
-                            answer = "Keys save panniten. Order: Gemini → OpenRouter → Groq → Offline."
+                            answer = if (orchestrator.memoryStore().getApiKey().isNotBlank()) "Gemini key save aachu. Ippo online kelvi kekkalam." else "Gemini key save aagala — key box-la paste panni Save keys tap pannunga."
                             showAnswer = true
                         }) { Text("Save keys") }
                         Button(onClick = {

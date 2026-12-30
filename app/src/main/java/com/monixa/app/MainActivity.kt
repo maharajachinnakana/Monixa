@@ -85,6 +85,8 @@ class MainActivity : ComponentActivity() {
         var showAnswer by remember { mutableStateOf(false) }
         var showSettings by remember { mutableStateOf(false) }
         var listeningOn by remember { mutableStateOf(false) }
+        var screenOn by remember { mutableStateOf(control.screenAccess()) }
+        var phoneControlOn by remember { mutableStateOf(control.phoneControl()) }
         var pickedImage by remember { mutableStateOf<Uri?>(null) }
 
         // Must use rememberLauncherForActivityResult inside Compose. Calling the
@@ -207,6 +209,24 @@ class MainActivity : ComponentActivity() {
                     }
                     showAnswer = true
                 }) { Text(if (listeningOn) "Hey Monixa listening: ON" else "Hey Monixa listening: OFF") }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        screenOn = !screenOn
+                        control.setScreenAccess(screenOn)
+                        answer = if (screenOn) "Screen paakka permission ON. \"Screen-la enna irukku\" nu kelunga." else "Screen paakka permission OFF. Screen data clear panniten."
+                        showAnswer = true
+                    }) { Text(if (screenOn) "Screen paakka: ON" else "Screen paakka: OFF") }
+                    Button(onClick = {
+                        phoneControlOn = !phoneControlOn
+                        control.setPhoneControl(phoneControlOn)
+                        answer = if (phoneControlOn) "Phone control ON. \"Click Save\", \"scroll down\", \"back po\" nu sollalam." else "Phone control OFF. Click/scroll panna maaten."
+                        showAnswer = true
+                    }) { Text(if (phoneControlOn) "Phone control: ON" else "Phone control: OFF") }
+                }
+                TextButton(onClick = {
+                    startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }) { Text("Phone Accessibility settings open pannu") }
                 Spacer(Modifier.height(16.dp))
                 TextButton(onClick = { showSettings = !showSettings }) {
                     Text(if (showSettings) "Hide settings" else "Settings — Gemini free key")

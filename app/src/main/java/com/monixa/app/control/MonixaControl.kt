@@ -30,9 +30,28 @@ class MonixaControl(context: Context) {
     fun canSpeakProactively() = mode() == MonixaMode.SOUND
     fun canSpeakWhenAsked() = mode() != MonixaMode.OFF
 
-    /** Accessibility / screen help is OFF by default. User must enable it in Android Settings. */
-    fun screenHelpEnabled(): Boolean = prefs.getBoolean("screen_help", false)
-    fun setScreenHelp(enabled: Boolean) {
-        prefs.edit().putBoolean("screen_help", enabled).apply()
+    /**
+     * Two SEPARATE permissions, both OFF by default, user controls each:
+     * 1. Screen access (paakka) — MONIXA can read what is on the screen.
+     * 2. Phone control (seiyya) — MONIXA can click, scroll, back, home.
+     * Turning one off never affects the other. OFF mode stops both.
+     * Android Accessibility must also be enabled in phone Settings.
+     */
+    fun screenAccess(): Boolean = prefs.getBoolean("screen_access", false)
+    fun setScreenAccess(enabled: Boolean) {
+        prefs.edit().putBoolean("screen_access", enabled).apply()
+        if (!enabled) {
+            MonixaAccessibilityService.lastScreenText = ""
+            MonixaAccessibilityService.lastApp = ""
+        }
     }
+
+    fun phoneControl(): Boolean = prefs.getBoolean("phone_control", false)
+    fun setPhoneControl(enabled: Boolean) {
+        prefs.edit().putBoolean("phone_control", enabled).apply()
+    }
+
+    // Backwards-compatible names.
+    fun screenHelpEnabled(): Boolean = screenAccess()
+    fun setScreenHelp(enabled: Boolean) = setScreenAccess(enabled)
 }

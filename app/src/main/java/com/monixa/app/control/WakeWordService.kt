@@ -122,9 +122,16 @@ class WakeWordService : Service() {
             answerCommand(heard)
             return
         }
-        val idx = heard.indexOf("monixa")
+        // Recognizer often hears "Monixa" as monika/monica/monisha — accept variants.
+        val variants = listOf("monixa", "monika", "monica", "monisha", "monexa", "monisa")
+        var idx = -1
+        var matched = ""
+        for (v in variants) {
+            val i = heard.indexOf(v)
+            if (i >= 0) { idx = i; matched = v; break }
+        }
         if (idx < 0) { startListening(); return }
-        val command = heard.substring(idx + "monixa".length).trim().trimStart(',', ':', '-').trim()
+        val command = heard.substring(idx + matched.length).trim().trimStart(',', ':', '-').trim()
         if (command.isBlank()) {
             waitingForCommand = true
             speakThenListen("Sollunga, naan kekkuren.")

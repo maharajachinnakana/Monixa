@@ -23,6 +23,9 @@ class Orchestrator(context: Context) {
     }
 
     fun answer(question: String): Pair<String, String> {
+        // Screen / phone-control commands first — they work offline and need
+        // the user's separate screen-access / phone-control permissions.
+        screenOrControlCommand(question)?.let { return it to "control" }
         // Returns (answer, mode) where mode is "offline" or "online"
         if (!isOnline()) {
             return offline.answer(question) to "offline"
@@ -77,4 +80,52 @@ class Orchestrator(context: Context) {
     }
 
     fun memoryStore(): MemoryStore = memory
+
+    private fun screenOrControlCommand(question: String): String? {
+        val q = question.lowercase().trim()
+        val control = com.monixa.app.control.MonixaControl(appContext)
+        val svc = com.monixa.app.control.MonixaAccessibilityService.instance
+
+        val wantsScreen = q.contains("screen") && (q.contains("enna") || q.contains("paar") ||
+            q.contains("what") || q.contains("irukku") || q.contains("read"))
+        if (wantsScreen) {
+            if (!control.screenAccess()) {
+                return "Screen paakka permission OFF-la irukku. MONIXA-la \"Screen paakka\" ON pannunga, apparam screen pathi solluven."
+            }
+            if (svc == null) {
+                return "Phone Settings > Accessibility > Monixa ON pannunga, apparam screen paakka mudiyum."
+            }
+            val text = svc.readScreenNow().trim()
+            val app = com.monixa.app.control.MonixaAccessibilityService.lastApp
+            return if (text.isBlank()) "Screen-la text onnum theriyala. App: $app"
+            else "Screen-la irukkuradhu: ${text.take(600)}"
+        }
+
+        val isControlCmd = q.startsWith("click") || q.contains("click pannu") ||
+            q.contains("scroll") || q == "back" || q.contains("back po") ||
+            q == "home" || q.contains("home po") || q.contains("recents")
+        if (!isControlCmd) return null
+        if (!control.phoneControl()) {
+            return "Phone control permission OFF-la irukku. MONIXA-la \"Phone control\" ON pannunga, apparam click/scroll pannuven."
+        }
+        if (svc == null) {
+            return "Phone Settings > Accessibility > Monixa ON pannunga, apparam control panna mudiyum."
+        }
+        return when {
+            q.contains("scroll") && (q.contains("down") || q.contains("keela") || q.contains("keezha")) ->
+                if (svc.scrollDown()) "Keela scroll panniten." else "Scroll panna mudiyala, intha screen scroll aagathu pola."
+            q.contains("scroll") ->
+                if (svc.scrollUp()) "Mela scroll panniten." else "Scroll panna mudiyala."
+            q.contains("back") -> if (svc.pressBack()) "Back ponen." else "Back poga mudiyala."
+            q.contains("home") -> if (svc.pressHome()) "Home ponen." else "Home poga mudiyala."
+            q.contains("recents") -> if (svc.pressRecents()) "Recent apps kaatiten." else "Mudiyala."
+            else -> {
+                val target = q.removePrefix("click").replace("click pannu", "").trim()
+                    .trim('"', '\'')
+                if (target.isBlank()) "Enna click pannanum-nu sollunga. Example: click Save"
+                else if (svc.clickText(target)) "\"$target\" click panniten."
+                else "\"$target\" screen-la kedaikkala."
+            }
+        }
+    }
 }

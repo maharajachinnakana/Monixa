@@ -165,9 +165,10 @@ class MainActivity : ComponentActivity() {
             })
         }
 
-        MaterialTheme {
+        MaterialTheme(colorScheme = darkColorScheme()) {
             Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                modifier = Modifier.fillMaxSize().background(Color.Black)
+                    .verticalScroll(rememberScrollState()).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
@@ -175,29 +176,63 @@ class MainActivity : ComponentActivity() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("MONIXA", style = MaterialTheme.typography.titleLarge)
-                    Text(if (mode == "online") "Online" else "Offline", style = MaterialTheme.typography.bodyMedium)
+                    Text("MONIXA", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    Text(if (mode == "online") "Online" else "Offline", color = Color(0xFF29B6F6), style = MaterialTheme.typography.bodyMedium)
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(48.dp))
+                // Agents-UI inspired blue glow bars, animated by voice state.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = Modifier.height(150.dp).clickable { startListening() }
+                ) {
+                    val baseHeights = listOf(28, 52, 96, 120, 56)
+                    baseHeights.forEachIndexed { i, base ->
+                        val animated by infinite.animateFloat(
+                            initialValue = 0.55f,
+                            targetValue = if (voiceState == VoiceState.IDLE) 0.75f else 1.15f,
+                            animationSpec = infiniteRepeatable(tween(500 + i * 140), RepeatMode.Reverse),
+                            label = "bar$i"
+                        )
+                        Box(
+                            modifier = Modifier.width(34.dp).height((base * animated).dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFF0D47A1))
+                        )
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                Text(statusText, color = Color.White, style = MaterialTheme.typography.bodyLarge)
+                Text("Bars-a tap panni pesunga", color = Color(0xFF90CAF9), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(20.dp))
+                // Pill input bar like the reference image.
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                        .background(Color(0xFF101418)).padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Button(onClick = { startListening() }, shape = CircleShape) { Text("🎤") }
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        placeholder = { Text("Type something...") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(onClick = { ask(input); input = "" }, shape = CircleShape) { Text("➤") }
+                    Button(onClick = {
+                        control.setMode(MonixaMode.OFF); controlMode = MonixaMode.OFF; voiceState = VoiceState.IDLE
+                        answer = "Monixa OFF. Thirumba pesa Sound tap pannunga."; showAnswer = true
+                    }) { Text("END") }
+                }
+                Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { control.setMode(MonixaMode.SILENT); controlMode = MonixaMode.SILENT }) { Text("Silent") }
                     Button(onClick = { control.setMode(MonixaMode.SOUND); controlMode = MonixaMode.SOUND }) { Text("Sound") }
                     Button(onClick = { control.setMode(MonixaMode.OFF); controlMode = MonixaMode.OFF; voiceState = VoiceState.IDLE }) { Text("OFF") }
                 }
-                Text("Control: $controlMode", style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(32.dp))
-                Box(
-                    modifier = Modifier.size(200.dp).scale(pulse)
-                        .clip(CircleShape)
-                        .background(Color(0xFF7C4DFF))
-                        .clickable { startListening() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("🎤", style = MaterialTheme.typography.displayMedium)
-                }
-                Spacer(Modifier.height(16.dp))
-                Text(statusText, style = MaterialTheme.typography.bodyLarge)
-                Text("Tap orb to talk — Siri maari", style = MaterialTheme.typography.bodySmall)
+                Text("Control: $controlMode", color = Color(0xFF90CAF9), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(12.dp))
                 Button(onClick = {
                     listeningOn = !listeningOn
@@ -216,46 +251,27 @@ class MainActivity : ComponentActivity() {
                     Button(onClick = {
                         screenOn = !screenOn
                         control.setScreenAccess(screenOn)
-                        answer = if (screenOn) "Screen paakka permission ON. \"Screen-la enna irukku\" nu kelunga." else "Screen paakka permission OFF. Screen data clear panniten."
+                        answer = if (screenOn) "Screen paakka permission ON." else "Screen paakka permission OFF. Screen data clear panniten."
                         showAnswer = true
                     }) { Text(if (screenOn) "Screen paakka: ON" else "Screen paakka: OFF") }
                     Button(onClick = {
                         phoneControlOn = !phoneControlOn
                         control.setPhoneControl(phoneControlOn)
-                        answer = if (phoneControlOn) "Phone control ON. \"Click Save\", \"scroll down\", \"back po\" nu sollalam." else "Phone control OFF. Click/scroll panna maaten."
+                        answer = if (phoneControlOn) "Phone control ON." else "Phone control OFF."
                         showAnswer = true
                     }) { Text(if (phoneControlOn) "Phone control: ON" else "Phone control: OFF") }
                 }
                 TextButton(onClick = {
                     startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 }) { Text("Phone Accessibility settings open pannu") }
-                Spacer(Modifier.height(16.dp))
                 TextButton(onClick = { showSettings = !showSettings }) {
                     Text(if (showSettings) "Hide settings" else "Settings — Gemini free key")
                 }
                 if (showSettings) {
-                    Text("Free key: aistudio.google.com → Get API key → Create. Card vendaam.", style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(
-                        value = apiKey,
-                        onValueChange = { apiKey = it },
-                        label = { Text("Gemini API key") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = openRouterKey,
-                        onValueChange = { openRouterKey = it },
-                        label = { Text("OpenRouter key (backup, free)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = groqKey,
-                        onValueChange = { groqKey = it },
-                        label = { Text("Groq key (backup, free)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Text("Free key: aistudio.google.com → Get API key → Create. Card vendaam.", color = Color(0xFF90CAF9), style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(value = apiKey, onValueChange = { apiKey = it }, label = { Text("Gemini API key") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = openRouterKey, onValueChange = { openRouterKey = it }, label = { Text("OpenRouter key (backup, free)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = groqKey, onValueChange = { groqKey = it }, label = { Text("Groq key (backup, free)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
                             orchestrator.memoryStore().setApiKey(apiKey)
@@ -265,8 +281,7 @@ class MainActivity : ComponentActivity() {
                             showAnswer = true
                         }) { Text("Save keys") }
                         Button(onClick = {
-                            val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/app/apikey"))
-                            startActivity(i)
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/app/apikey")))
                         }) { Text("Get free key") }
                     }
                 }
@@ -274,24 +289,17 @@ class MainActivity : ComponentActivity() {
                 if (showAnswer) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp)
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF101418))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text(answer)
+                            Text(answer, color = Color.White)
                             if (pickedImage != null) {
                                 Spacer(Modifier.height(8.dp))
-                                Text("Image selected: ${pickedImage?.lastPathSegment}", style = MaterialTheme.typography.bodySmall)
+                                Text("Image selected: ${pickedImage?.lastPathSegment}", color = Color(0xFF90CAF9), style = MaterialTheme.typography.bodySmall)
                             }
-                            Spacer(Modifier.height(12.dp))
-                            OutlinedTextField(
-                                value = input,
-                                onValueChange = { input = it },
-                                label = { Text("Type here...") },
-                                modifier = Modifier.fillMaxWidth()
-                            )
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { ask(input); input = "" }) { Text("Ask") }
                                 Button(onClick = { startListening() }) { Text("🎤 Speak") }
                                 Button(onClick = { imagePicker.launch("image/*") }) { Text("Image") }
                                 TextButton(onClick = { showAnswer = false }) { Text("Close") }

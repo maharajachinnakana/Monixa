@@ -339,10 +339,6 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.weight(1f)
                     )
                     Button(onClick = { ask(input); input = "" }, shape = CircleShape) { Text("➤") }
-                    Button(onClick = {
-                        control.setMode(MonixaMode.OFF); controlMode = MonixaMode.OFF; voiceState = VoiceState.IDLE
-                        answer = "Monixa OFF. Thirumba pesa Sound tap pannunga."; showAnswer = true
-                    }) { Text("END") }
                 }
             }
         }

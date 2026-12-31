@@ -282,6 +282,9 @@ class MainActivity : ComponentActivity() {
                 TextButton(onClick = {
                     startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 }) { Text("Phone Accessibility settings open pannu") }
+                TextButton(onClick = {
+                    startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
+                }) { Text("Dynamic Island overlay permission") }
                 TextButton(onClick = { showSettings = !showSettings }) {
                     Text(if (showSettings) "Hide settings" else "Settings — Gemini free key")
                 }

@@ -194,24 +194,28 @@ class MainActivity : ComponentActivity() {
                     Text(if (mode == "online") "Online" else "Offline", color = Color(0xFF29B6F6), style = MaterialTheme.typography.bodyMedium)
                 }
                 Spacer(Modifier.height(48.dp))
-                // Agents-UI inspired blue glow bars, animated by voice state.
+                // Bar animation from user's design: dot, bar, slanted, M, slanted, bar, dot.
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.height(150.dp).clickable { startListening() }
                 ) {
-                    val baseHeights = listOf(28, 52, 96, 120, 56)
-                    baseHeights.forEachIndexed { i, base ->
+                    val elements = listOf(22, 64, 84, 120, 120, 84, 64, 22)
+                    elements.forEachIndexed { i, base ->
                         val animated by infinite.animateFloat(
                             initialValue = 0.55f,
-                            targetValue = if (voiceState == VoiceState.IDLE) 0.75f else 1.15f,
-                            animationSpec = infiniteRepeatable(tween(500 + i * 140), RepeatMode.Reverse),
+                            targetValue = if (voiceState == VoiceState.IDLE) 0.8f else 1.15f,
+                            animationSpec = infiniteRepeatable(tween(450 + i * 110), RepeatMode.Reverse),
                             label = "bar$i"
                         )
+                        val isDot = i == 0 || i == elements.lastIndex
+                        val isM = i == 3 || i == 4
                         Box(
-                            modifier = Modifier.width(34.dp).height((base * animated).dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(Color(0xFF0D47A1))
+                            modifier = Modifier
+                                .width(if (isDot) 22.dp else if (isM) 38.dp else 28.dp)
+                                .height((base * animated).dp)
+                                .clip(RoundedCornerShape(if (isDot) 50 else 20))
+                                .background(Color(if (isM) 0xFF00E5FF else 0xFF00B0FF))
                         )
                     }
                 }
@@ -219,27 +223,6 @@ class MainActivity : ComponentActivity() {
                 Text(statusText, color = Color.White, style = MaterialTheme.typography.bodyLarge)
                 Text("Bars-a tap panni pesunga", color = Color(0xFF90CAF9), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(20.dp))
-                // Pill input bar like the reference image.
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                        .background(Color(0xFF101418)).padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Button(onClick = { startListening() }, shape = CircleShape) { Text("🎤") }
-                    OutlinedTextField(
-                        value = input,
-                        onValueChange = { input = it },
-                        placeholder = { Text("Type something...") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(onClick = { ask(input); input = "" }, shape = CircleShape) { Text("➤") }
-                    Button(onClick = {
-                        control.setMode(MonixaMode.OFF); controlMode = MonixaMode.OFF; voiceState = VoiceState.IDLE
-                        answer = "Monixa OFF. Thirumba pesa Sound tap pannunga."; showAnswer = true
-                    }) { Text("END") }
-                }
                 if (menuOpen) {
                     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF101418))) {
                         Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -330,6 +313,27 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                }
+                // Pill input bar like the reference image.
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                        .background(Color(0xFF101418)).padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Button(onClick = { startListening() }, shape = CircleShape) { Text("🎤") }
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        placeholder = { Text("Type something...") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(onClick = { ask(input); input = "" }, shape = CircleShape) { Text("➤") }
+                    Button(onClick = {
+                        control.setMode(MonixaMode.OFF); controlMode = MonixaMode.OFF; voiceState = VoiceState.IDLE
+                        answer = "Monixa OFF. Thirumba pesa Sound tap pannunga."; showAnswer = true
+                    }) { Text("END") }
                 }
             }
         }

@@ -268,6 +268,15 @@ class MainActivity : ComponentActivity() {
                 TextButton(onClick = {
                     startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
                 }) { Text("Dynamic Island overlay permission") }
+                Button(onClick = {
+                    if (com.monixa.app.control.MonixaOverlay.canDraw(this@MainActivity)) {
+                        com.monixa.app.control.MonixaOverlay.showReply(this@MainActivity, "Vanakkam! Naan Monixa. Dynamic Island work aaguthu.")
+                        answer = "Island test anuppiten. Camera-ku keezha paarunga."
+                    } else {
+                        answer = "Overlay permission innum kudukkala. Mela button tap panni Allow kudunga."
+                    }
+                    showAnswer = true
+                }) { Text("Dynamic Island test") }
                 TextButton(onClick = { showSettings = !showSettings }) {
                     Text(if (showSettings) "Hide settings" else "Settings — Gemini free key")
                 }

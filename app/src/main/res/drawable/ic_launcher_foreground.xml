@@ -1,12 +1,11 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- MONIXA bar-animation icon, from the user's drawing: sound bars forming an M -->
-    <path android:fillColor="#4FC3F7" android:pathData="M18,62 a5,8 0 1,0 10,0 a5,8 0 1,0 -10,0"/>
-    <path android:fillColor="#29B6F6" android:pathData="M31,50 h9 v24 h-9 z"/>
-    <path android:fillColor="#1E88E5" android:pathData="M43,36 h10 v38 h-10 z"/>
-    <path android:fillColor="#1565C0" android:pathData="M56,28 h10 v46 h-10 z"/>
-    <path android:fillColor="#1E88E5" android:pathData="M69,40 h9 v34 h-9 z"/>
-    <path android:fillColor="#29B6F6" android:pathData="M81,52 h8 v20 h-8 z"/>
-    <path android:fillColor="#4FC3F7" android:pathData="M92,62 a4,7 0 1,0 8,0 a4,7 0 1,0 -8,0"/>
+    <!-- MONIXA M icon: four slanted blue glow bars forming an M -->
+    <group android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#00B0FF" android:pathData="M22,78 L36,44 L46,50 L32,84 Z"/>
+        <path android:fillColor="#00E5FF" android:pathData="M38,36 L54,72 L44,78 L28,42 Z"/>
+        <path android:fillColor="#00E5FF" android:pathData="M70,36 L54,72 L64,78 L80,42 Z"/>
+        <path android:fillColor="#00B0FF" android:pathData="M86,78 L72,44 L62,50 L76,84 Z"/>
+    </group>
 </vector>

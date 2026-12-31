@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
         var screenOn by remember { mutableStateOf(control.screenAccess()) }
         var phoneControlOn by remember { mutableStateOf(control.phoneControl()) }
         var pickedImage by remember { mutableStateOf<Uri?>(null) }
+        var menuOpen by remember { mutableStateOf(false) }
 
         // Must use rememberLauncherForActivityResult inside Compose. Calling the
         // Activity's registerForActivityResult during composition crashes on launch
@@ -176,7 +177,20 @@ class MainActivity : ComponentActivity() {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("MONIXA", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // M bars icon = menu button. Click opens floating menu.
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.Bottom,
+                            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFF101418))
+                                .clickable { menuOpen = !menuOpen }.padding(8.dp)
+                        ) {
+                            listOf(10, 18, 26, 18, 10).forEach { h ->
+                                Box(Modifier.width(5.dp).height(h.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF29B6F6)))
+                            }
+                        }
+                        Text("MONIXA", color = Color.White, style = MaterialTheme.typography.titleLarge)
+                    }
                     Text(if (mode == "online") "Online" else "Offline", color = Color(0xFF29B6F6), style = MaterialTheme.typography.bodyMedium)
                 }
                 Spacer(Modifier.height(48.dp))
@@ -226,6 +240,10 @@ class MainActivity : ComponentActivity() {
                         answer = "Monixa OFF. Thirumba pesa Sound tap pannunga."; showAnswer = true
                     }) { Text("END") }
                 }
+                if (menuOpen) {
+                    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF101418))) {
+                        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("MONIXA Menu — on/off ellame inga", color = Color.White)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { control.setMode(MonixaMode.SILENT); controlMode = MonixaMode.SILENT }) { Text("Silent") }
@@ -283,6 +301,9 @@ class MainActivity : ComponentActivity() {
                         Button(onClick = {
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/app/apikey")))
                         }) { Text("Get free key") }
+                    }
+                }
+                        }
                     }
                 }
                 Spacer(Modifier.height(16.dp))

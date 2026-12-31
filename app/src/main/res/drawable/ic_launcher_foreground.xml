@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- MONIXA M bars, from the user's hand-drawn icon -->
+    <path android:fillColor="#29B6F6" android:pathData="M28,74 L28,38 L38,38 L38,74 Z"/>
+    <path android:fillColor="#1E88E5" android:pathData="M38,38 L54,58 L46,66 L34,48 Z"/>
+    <path android:fillColor="#1565C0" android:pathData="M70,38 L54,58 L62,66 L74,48 Z"/>
+    <path android:fillColor="#29B6F6" android:pathData="M70,74 L70,38 L80,38 L80,74 Z"/>
+</vector>

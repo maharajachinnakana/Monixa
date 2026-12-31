@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -109,7 +110,7 @@ class MainActivity : ComponentActivity() {
             label = "pulse"
         )
         val statusText = when (voiceState) {
-            VoiceState.IDLE -> "Tap the orb and speak"
+            VoiceState.IDLE -> "Hey Monixa nu koopidunga"
             VoiceState.LISTENING -> "Listening..."
             VoiceState.THINKING -> "Thinking..."
             VoiceState.SPEAKING -> "Monixa speaking..."
@@ -169,7 +170,7 @@ class MainActivity : ComponentActivity() {
         MaterialTheme(colorScheme = darkColorScheme()) {
             Column(
                 modifier = Modifier.fillMaxSize().background(Color.Black)
-                    .verticalScroll(rememberScrollState()).padding(20.dp),
+                    .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
@@ -212,10 +213,11 @@ class MainActivity : ComponentActivity() {
                         val isM = i == 3 || i == 4
                         Box(
                             modifier = Modifier
-                                .width(if (isDot) 22.dp else if (isM) 38.dp else 28.dp)
+                                .width(if (isDot) 22.dp else if (isM) 40.dp else 30.dp)
                                 .height((base * animated).dp)
-                                .clip(RoundedCornerShape(if (isDot) 50 else 20))
-                                .background(Color(if (isM) 0xFF00E5FF else 0xFF00B0FF))
+                                .rotate(if (i == 2) -18f else if (i == 3) -28f else if (i == 4) 28f else if (i == 5) 18f else 0f)
+                                .clip(RoundedCornerShape(if (isDot) 50 else 24))
+                                .background(Color(if (isM) 0xFF00E5FF else 0xFF0091EA))
                         )
                     }
                 }
@@ -323,14 +325,15 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                // Pill input bar like the reference image.
+                Spacer(Modifier.weight(1f))
+                // Floating prompt nav at the bottom.
                 Row(
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
                         .background(Color(0xFF101418)).padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Button(onClick = { startListening() }, shape = CircleShape) { Text("🎤") }
+                    Button(onClick = { startListening() }, shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0091EA))) { Text("🎤") }
                     OutlinedTextField(
                         value = input,
                         onValueChange = { input = it },
@@ -338,7 +341,7 @@ class MainActivity : ComponentActivity() {
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    Button(onClick = { ask(input); input = "" }, shape = CircleShape) { Text("➤") }
+                    Button(onClick = { ask(input); input = "" }, shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0091EA))) { Text("➤", color = Color.White) }
                 }
             }
         }

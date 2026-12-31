@@ -17,6 +17,8 @@ import java.util.Locale
 class VoiceEngine(private val context: Context) {
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
+    @Volatile private var ttsReady = false
+    @Volatile private var pendingSpeak: String? = null
 
     fun initTts(onReady: () -> Unit = {}) {
         tts = TextToSpeech(context) { status ->
@@ -40,12 +42,15 @@ class VoiceEngine(private val context: Context) {
                 if (female != null) tts?.voice = female
                 tts?.setSpeechRate(0.95f)
                 tts?.setPitch(1.1f)
+                ttsReady = true
+                pendingSpeak?.let { speak(it); pendingSpeak = null }
                 onReady()
             }
         }
     }
 
     fun speak(text: String) {
+        if (!ttsReady) { pendingSpeak = text; return }
         tts?.speak(TanglishToTamil.convert(text), TextToSpeech.QUEUE_FLUSH, null, "monixa-1")
     }
 

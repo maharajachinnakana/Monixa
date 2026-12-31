@@ -134,6 +134,7 @@ class WakeWordService : Service() {
         val command = heard.substring(idx + matched.length).trim().trimStart(',', ':', '-').trim()
         if (command.isBlank()) {
             waitingForCommand = true
+            MonixaOverlay.showBars(this)
             speakThenListen("Sollunga, naan kekkuren.")
         } else {
             answerCommand(command)
@@ -147,7 +148,7 @@ class WakeWordService : Service() {
             } catch (e: Exception) {
                 "Sorry, error aachu." to "offline"
             }
-            handler.post { speakThenListen(reply.take(500)) }
+            handler.post { MonixaOverlay.showReply(this, reply); speakThenListen(reply.take(500)) }
         }.start()
     }
 

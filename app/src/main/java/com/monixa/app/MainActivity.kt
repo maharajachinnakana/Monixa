@@ -155,6 +155,8 @@ class MainActivity : ComponentActivity() {
             voiceState = VoiceState.LISTENING
             voice.listen("en-IN", onResult = { heard ->
                 input = heard
+                answer = "Neenga sonnadhu: $heard"
+                showAnswer = true
                 ask(heard)
             }, onError = { err ->
                 voiceState = VoiceState.IDLE

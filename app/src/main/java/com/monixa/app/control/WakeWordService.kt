@@ -45,11 +45,18 @@ class WakeWordService : Service() {
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setOngoing(true)
             .build()
-        if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        } else {
-            startForeground(1, notification)
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            } else {
+                startForeground(1, notification)
+            }
+        } catch (e: Exception) {
+            // Mic permission missing (Android 14 throws). Stop cleanly instead of crashing.
+            stopSelf()
+            return
         }
+        running = true
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val result = tts?.setLanguage(Locale("ta", "IN"))
@@ -85,7 +92,7 @@ class WakeWordService : Service() {
         recognizer = SpeechRecognizer.createSpeechRecognizer(this)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, com.monixa.app.memory.MemoryStore(this@WakeWordService).getVoiceLang())
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
         recognizer?.setRecognitionListener(object : RecognitionListener {
@@ -123,7 +130,10 @@ class WakeWordService : Service() {
             return
         }
         // Recognizer often hears "Monixa" as monika/monica/monisha — accept variants.
-        val variants = listOf("monixa", "monika", "monica", "monisha", "monexa", "monisa")
+        val variants = listOf(
+            "monixa", "monika", "monica", "monisha", "monexa", "monisa",
+            "மோனிக்சா", "மோனிகா", "மோனிஷா", "மோனிக்ஸா", "മോണിക്സ", "മോണിക", "മോണിഷ"
+        )
         var idx = -1
         var matched = ""
         for (v in variants) {
@@ -143,10 +153,10 @@ class WakeWordService : Service() {
 
     private fun answerCommand(command: String) {
         Thread {
-            val (reply, _) = try {
-                Orchestrator(this).answer(command)
+            val reply = try {
+                Orchestrator(this).answer(command).text
             } catch (e: Exception) {
-                "Sorry, error aachu." to "offline"
+                "Sorry, error aachu."
             }
             handler.post { MonixaOverlay.showReply(this, reply); speakThenListen(reply.take(500)) }
         }.start()
@@ -160,6 +170,7 @@ class WakeWordService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         stopped = true
         handler.removeCallbacksAndMessages(null)
         recognizer?.destroy()
@@ -167,5 +178,9 @@ class WakeWordService : Service() {
         super.onDestroy()
     }
 
-    companion object { const val CHANNEL_ID = "monixa_listening" }
+    companion object {
+        const val CHANNEL_ID = "monixa_listening"
+        /** True while the "Hey Monixa" service is alive, so the UI switch shows the real state. */
+        @Volatile var running: Boolean = false
+    }
 }

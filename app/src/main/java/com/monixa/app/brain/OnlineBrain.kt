@@ -16,10 +16,12 @@ class OnlineBrain(private val apiKey: String) {
     fun answer(question: String): String {
         if (apiKey.isBlank()) return "ONLINE_KEY_MISSING"
         return try {
-            val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=$apiKey")
+            val url = URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent")
             val conn = url.openConnection() as HttpURLConnection
             conn.requestMethod = "POST"
             conn.setRequestProperty("Content-Type", "application/json")
+            // Key goes in a header, not in the URL, so it never shows up in logs.
+            conn.setRequestProperty("x-goog-api-key", apiKey)
             conn.doOutput = true
             conn.connectTimeout = 15000
             conn.readTimeout = 30000

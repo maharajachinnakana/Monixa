@@ -27,6 +27,7 @@ object MonixaOverlay {
     private val handler = Handler(Looper.getMainLooper())
     private var animating = false
     private var tick = 0
+    private val hideRunnable = Runnable { hide() }
 
     fun canDraw(context: Context): Boolean = Settings.canDrawOverlays(context)
 
@@ -34,6 +35,7 @@ object MonixaOverlay {
         if (!canDraw(context)) return
         handler.post {
             ensureView(context)
+            handler.removeCallbacks(hideRunnable)
             replyText?.visibility = View.GONE
             root?.visibility = View.VISIBLE
             startAnimation()
@@ -48,8 +50,8 @@ object MonixaOverlay {
             replyText?.text = text
             replyText?.visibility = View.VISIBLE
             startAnimation()
-            handler.removeCallbacksAndMessages("hide")
-            handler.postDelayed({ hide() }, (4000 + text.length * 60L).coerceAtMost(15000L))
+            handler.removeCallbacks(hideRunnable)
+            handler.postDelayed(hideRunnable, (4000 + text.length * 60L).coerceAtMost(15000L))
         }
     }
 

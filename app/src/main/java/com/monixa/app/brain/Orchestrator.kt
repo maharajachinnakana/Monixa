@@ -3,11 +3,29 @@ package com.monixa.app.brain
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import com.monixa.app.control.MonixaAccessibilityService
+import com.monixa.app.control.MonixaControl
 import com.monixa.app.memory.MemoryStore
+import com.monixa.app.research.ResearchEngine
+import com.monixa.app.teacher.TeacherEngine
 
 /**
- * Orchestrator: decides Offline vs Online for every question.
- * Offline first if no internet. Online only if internet + API key present.
+ * What the orchestrator gives back to the UI / voice service.
+ * [saveable] = the answer is a lesson or research result the user may choose to
+ * save to memory. MONIXA never saves it by itself.
+ */
+data class Reply(val text: String, val mode: String, val saveable: Boolean = false)
+
+/**
+ * Orchestrator: decides local / online / offline for every question.
+ *
+ * Order:
+ * 1. Pending confirmation ("yes" / "no" for a sensitive click)
+ * 2. Screen and phone-control commands (own permissions, work offline)
+ * 3. Online teacher / research (needs internet + at least one key)
+ * 4. Local commands (time, date, battery, reminders, remember, calculator) — online or offline
+ * 5. Cloud chat: Gemini -> OpenRouter -> Groq
+ * 6. Offline message
  * Never pretends an online answer came from offline, and vice versa.
  */
 class Orchestrator(context: Context) {
@@ -22,81 +40,115 @@ class Orchestrator(context: Context) {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    fun answer(question: String): Pair<String, String> {
-        // Screen / phone-control commands first — they work offline and need
-        // the user's separate screen-access / phone-control permissions.
-        screenOrControlCommand(question)?.let { return it to "control" }
-        // Returns (answer, mode) where mode is "offline" or "online"
-        if (!isOnline()) {
-            return offline.answer(question) to "offline"
+    fun memoryStore(): MemoryStore = memory
+
+    fun answer(question: String): Reply {
+        val q = question.trim()
+        if (q.isEmpty()) return Reply("Onnum kekkala, marupadiyum sollunga.", "offline")
+
+        handlePending(q)?.let { return Reply(it, "control") }
+        screenOrControlCommand(q)?.let { return Reply(it, "control") }
+
+        val lower = q.lowercase()
+        val online = isOnline() && memory.hasAnyBrainKey()
+
+        // Teacher: online lesson (user can save it afterwards).
+        val isTeach = lower.startsWith("teach me") || lower.startsWith("explain") ||
+            lower.startsWith("learn") || lower.startsWith("quiz me")
+        if (online && isTeach) {
+            val topic = q.substringAfter("teach me ", "").substringAfter("explain ", "")
+                .substringAfter("learn ", "").ifBlank { q }
+            val prompt = TeacherEngine(appContext).onlinePrompt(topic, "beginner")
+            askCloud(prompt)?.let { (text, mode) -> return Reply(text, "$mode-teacher", saveable = true) }
         }
-        val key = memory.getApiKey()
-        if (key.isBlank() && memory.getOpenRouterKey().isBlank() && memory.getGroqKey().isBlank()) {
-            return offline.answer(question) + "\n\n[Online-ku Gemini / OpenRouter / Groq key Settings-la add pannunga, appo internet search + smart answer kedaikkum.]" to "offline"
+
+        // Local commands work with or without internet.
+        offline.tryLocal(q)?.let { return Reply(it, if (isOnline()) "local" else "offline") }
+
+        if (!isOnline()) return Reply(OfflineBrain.OFFLINE_FALLBACK, "offline")
+        if (!memory.hasAnyBrainKey()) {
+            return Reply(
+                OfflineBrain.OFFLINE_FALLBACK +
+                    "\n\n[Online-ku Gemini / OpenRouter / Groq key Settings-la add pannunga, appo internet search + smart answer kedaikkum.]",
+                "offline"
+            )
         }
-        // Teacher questions: use the teacher prompt, then save the lesson for offline reuse.
-        val lower = question.lowercase()
-        val isTeach = lower.startsWith("teach me") || lower.startsWith("explain") || lower.startsWith("learn") || lower.startsWith("quiz me")
-        if (isTeach) {
-            val topic = question.substringAfter("teach me ", "").substringAfter("explain ", "").substringAfter("learn ", "").ifBlank { question }
-            val teacher = com.monixa.app.teacher.TeacherEngine(appContext)
-            val lesson = OnlineBrain(key).answer(teacher.onlinePrompt(topic, "beginner"))
-            if (lesson != "ONLINE_FAILED") {
-                memory.saveFact(lesson.take(500))
-                return lesson to "online-teacher"
-            }
-        }
-        // Research questions: search first, then Gemini, then save the fact for offline use.
-        val isResearch = lower.contains("search") || lower.contains("research") || lower.contains("latest") || lower.contains("news") || lower.contains("what is") || lower.contains("enna") || lower.contains("eppadi")
+
+        // Research: only when the user clearly asks to search (saves Tavily credits).
+        val isResearch = lower.contains("search") || lower.contains("research") ||
+            lower.contains("latest") || lower.contains("news")
         if (isResearch) {
-            val tavilyKey = memory.getTavilyKey()
-            val researcher = com.monixa.app.research.ResearchEngine(tavilyKey, key)
-            val researched = researcher.research(question) { prompt -> OnlineBrain(key).answer(prompt) }
-            if (researched != "ONLINE_FAILED") {
-                memory.saveFact(researched.take(500))
-                return researched to "online-research"
-            }
+            val researcher = ResearchEngine(memory.getTavilyKey(), memory.getApiKey())
+            val result = researcher.researchOrNull(q) { prompt -> askCloud(prompt)?.first }
+            if (result != null) return Reply(result, "online-research", saveable = true)
         }
-        // Fallback chain: Gemini -> OpenRouter :free -> Groq -> Offline.
-        val gemini = OnlineBrain(key).answer(question)
-        if (gemini != "ONLINE_FAILED" && gemini != "ONLINE_KEY_MISSING") {
-            return gemini to "online-gemini"
-        }
-        val openRouterKey = memory.getOpenRouterKey()
-        if (openRouterKey.isNotBlank()) {
-            val openRouter = OpenRouterBrain(openRouterKey).answer(question)
-            if (openRouter != "ONLINE_FAILED" && openRouter != "ONLINE_KEY_MISSING") {
-                return openRouter to "online-openrouter"
-            }
-        }
-        val groqKey = memory.getGroqKey()
-        if (groqKey.isNotBlank()) {
-            val groq = GroqBrain(groqKey).answer(question)
-            if (groq != "ONLINE_FAILED" && groq != "ONLINE_KEY_MISSING") {
-                return groq to "online-groq"
-            }
-        }
-        return offline.answer(question) + "\n\n[Online brains fail aachu (Gemini/OpenRouter/Groq), offline answer thaan ithu.]" to "offline"
+
+        askCloud(q)?.let { (text, mode) -> return Reply(text, mode) }
+        return Reply(
+            OfflineBrain.OFFLINE_FALLBACK + "\n\n[Online brains fail aachu (Gemini/OpenRouter/Groq), offline answer thaan ithu.]",
+            "offline"
+        )
     }
 
-    fun memoryStore(): MemoryStore = memory
+    // ---------- cloud chain ----------
+
+    private fun ok(r: String) = r != "ONLINE_FAILED" && r != "ONLINE_KEY_MISSING"
+
+    /** Gemini -> OpenRouter (free) -> Groq. Returns (text, mode) or null if all fail. */
+    private fun askCloud(prompt: String): Pair<String, String>? {
+        val gemini = memory.getApiKey()
+        if (gemini.isNotBlank()) {
+            val r = OnlineBrain(gemini).answer(prompt)
+            if (ok(r)) return r to "online-gemini"
+        }
+        val openRouter = memory.getOpenRouterKey()
+        if (openRouter.isNotBlank()) {
+            val r = OpenRouterBrain(openRouter).answer(prompt)
+            if (ok(r)) return r to "online-openrouter"
+        }
+        val groq = memory.getGroqKey()
+        if (groq.isNotBlank()) {
+            val r = GroqBrain(groq).answer(prompt)
+            if (ok(r)) return r to "online-groq"
+        }
+        return null
+    }
+
+    // ---------- phone control with confirmation ----------
+
+    private fun handlePending(q: String): String? {
+        val target = pendingClick ?: return null
+        val fresh = System.currentTimeMillis() - pendingAt < 30_000
+        pendingClick = null
+        if (!fresh) return null
+        val a = q.lowercase().trim().trim('.', '!')
+        val yes = a in setOf("yes", "ok", "okay", "confirm", "aamaa", "aama", "sari", "pannu", "click pannu")
+        val no = a in setOf("no", "cancel", "vendaam", "venda", "stop", "illa")
+        if (no) return "Sari, cancel panniten."
+        if (!yes) return null
+        val svc = MonixaAccessibilityService.instance ?: return "Accessibility OFF-la irukku, click panna mudiyala."
+        return if (svc.clickText(target)) "\"$target\" click panniten." else "\"$target\" screen-la kedaikkala."
+    }
 
     private fun screenOrControlCommand(question: String): String? {
         val q = question.lowercase().trim()
-        val control = com.monixa.app.control.MonixaControl(appContext)
-        val svc = com.monixa.app.control.MonixaAccessibilityService.instance
+        val control = MonixaControl(appContext)
+        val svc = MonixaAccessibilityService.instance
 
         val wantsScreen = q.contains("screen") && (q.contains("enna") || q.contains("paar") ||
             q.contains("what") || q.contains("irukku") || q.contains("read"))
         if (wantsScreen) {
             if (!control.screenAccess()) {
-                return "Screen paakka permission OFF-la irukku. MONIXA-la \"Screen paakka\" ON pannunga, apparam screen pathi solluven."
+                return "Screen paakka permission OFF-la irukku. MONIXA Settings-la \"Screen read\" ON pannunga, apparam screen pathi solluven."
             }
             if (svc == null) {
                 return "Phone Settings > Accessibility > Monixa ON pannunga, apparam screen paakka mudiyum."
             }
+            if (svc.inSensitiveApp()) {
+                return "Idhu bank / payment / password app. Safety-kaaga naan inga screen paakka maaten."
+            }
             val text = svc.readScreenNow().trim()
-            val app = com.monixa.app.control.MonixaAccessibilityService.lastApp
+            val app = MonixaAccessibilityService.lastApp
             return if (text.isBlank()) "Screen-la text onnum theriyala. App: $app"
             else "Screen-la irukkuradhu: ${text.take(600)}"
         }
@@ -106,10 +158,13 @@ class Orchestrator(context: Context) {
             q == "home" || q.contains("home po") || q.contains("recents")
         if (!isControlCmd) return null
         if (!control.phoneControl()) {
-            return "Phone control permission OFF-la irukku. MONIXA-la \"Phone control\" ON pannunga, apparam click/scroll pannuven."
+            return "Phone control permission OFF-la irukku. MONIXA Settings-la \"Phone control\" ON pannunga, apparam click/scroll pannuven."
         }
         if (svc == null) {
             return "Phone Settings > Accessibility > Monixa ON pannunga, apparam control panna mudiyum."
+        }
+        if (svc.inSensitiveApp()) {
+            return "Idhu bank / payment / password app. Safety-kaaga inga naan click / scroll panna maaten."
         }
         return when {
             q.contains("scroll") && (q.contains("down") || q.contains("keela") || q.contains("keezha")) ->
@@ -122,10 +177,29 @@ class Orchestrator(context: Context) {
             else -> {
                 val target = q.removePrefix("click").replace("click pannu", "").trim()
                     .trim('"', '\'')
-                if (target.isBlank()) "Enna click pannanum-nu sollunga. Example: click Save"
-                else if (svc.clickText(target)) "\"$target\" click panniten."
-                else "\"$target\" screen-la kedaikkala."
+                when {
+                    target.isBlank() -> "Enna click pannanum-nu sollunga. Example: click Save"
+                    SENSITIVE_WORDS.any { target.contains(it) } -> {
+                        pendingClick = target
+                        pendingAt = System.currentTimeMillis()
+                        "\"$target\" sensitive button maadhiri theriyudhu. Click pannattuma? \"yes\" illa \"vendaam\" nu sollunga."
+                    }
+                    svc.clickText(target) -> "\"$target\" click panniten."
+                    else -> "\"$target\" screen-la kedaikkala."
+                }
             }
         }
+    }
+
+    companion object {
+        // Pending confirmation is static because the wake-word service creates a new Orchestrator per command.
+        @Volatile private var pendingClick: String? = null
+        @Volatile private var pendingAt: Long = 0L
+
+        private val SENSITIVE_WORDS = listOf(
+            "pay", "send", "transfer", "delete", "remove", "confirm", "buy", "order",
+            "purchase", "install", "uninstall", "sign out", "log out", "logout",
+            "submit", "approve", "allow", "reset", "erase", "format"
+        )
     }
 }

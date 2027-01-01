@@ -7,6 +7,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 
 /**
@@ -19,6 +20,9 @@ class VoiceEngine(private val context: Context) {
     private var recognizer: SpeechRecognizer? = null
     @Volatile private var ttsReady = false
     @Volatile private var pendingSpeak: String? = null
+
+    /** Called (from a background thread) when speech finishes or fails. */
+    @Volatile var onSpeakDone: (() -> Unit)? = null
 
     fun initTts(onReady: () -> Unit = {}) {
         tts = TextToSpeech(context) { status ->
@@ -42,6 +46,12 @@ class VoiceEngine(private val context: Context) {
                 if (female != null) tts?.voice = female
                 tts?.setSpeechRate(0.95f)
                 tts?.setPitch(1.1f)
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) { onSpeakDone?.invoke() }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { onSpeakDone?.invoke() }
+                })
                 ttsReady = true
                 pendingSpeak?.let { speak(it); pendingSpeak = null }
                 onReady()
@@ -54,7 +64,20 @@ class VoiceEngine(private val context: Context) {
         tts?.speak(TanglishToTamil.convert(text), TextToSpeech.QUEUE_FLUSH, null, "monixa-1")
     }
 
-    fun listen(languageTag: String, onResult: (String) -> Unit, onError: (String) -> Unit) {
+    fun stopSpeaking() {
+        tts?.stop()
+    }
+
+    fun cancelListening() {
+        recognizer?.cancel()
+    }
+
+    fun listen(
+        languageTag: String,
+        onResult: (String) -> Unit,
+        onError: (String) -> Unit,
+        onRms: (Float) -> Unit = {}
+    ) {
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             onError("Speech recognition illa intha phone-la.")
             return
@@ -87,7 +110,7 @@ class VoiceEngine(private val context: Context) {
             }
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onRmsChanged(rmsdB: Float) { onRms(rmsdB) }
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
             override fun onPartialResults(partialResults: Bundle?) {}

@@ -4,54 +4,114 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.monixa.app.brain.Orchestrator
+import com.monixa.app.brain.Reply
+import com.monixa.app.control.MonixaAccessibilityService
 import com.monixa.app.control.MonixaControl
 import com.monixa.app.control.MonixaMode
 import com.monixa.app.control.WakeWordService
+import com.monixa.app.ui.AuroraBackground
+import com.monixa.app.ui.CloseIcon
+import com.monixa.app.ui.MX
+import com.monixa.app.ui.MicIcon
+import com.monixa.app.ui.MonixaOrb
+import com.monixa.app.ui.MonixaTheme
+import com.monixa.app.ui.SendIcon
+import com.monixa.app.ui.SettingsSheet
+import com.monixa.app.ui.SlidersIcon
+import com.monixa.app.ui.StopIcon
+import com.monixa.app.ui.VoiceState
+import com.monixa.app.ui.glass
 import com.monixa.app.voice.VoiceEngine
 
 /**
- * v0.6 Siri-like voice-first UI.
- * Dashboard is only for manual control: Silent / Sound / OFF.
- * Everything else is voice-first: big orb, tap to talk, orb animates while listening/speaking.
- * Answers open in a bottom popup card. Text, voice and image input live inside that popup.
- * Image analysis is v0.7 — v0.6 only picks and shows the image.
+ * v1.4 — Apple-style glass minimal UI.
+ * Home = one orb + one input pill. Everything else (mode, language, permissions,
+ * keys, memory) is inside the Settings sheet behind the sliders button.
+ * Voice callbacks are not Compose code, so UI state lives here in the Activity.
  */
-enum class VoiceState { IDLE, LISTENING, THINKING, SPEAKING }
-
 class MainActivity : ComponentActivity() {
     private lateinit var orchestrator: Orchestrator
     private lateinit var voice: VoiceEngine
     private lateinit var control: MonixaControl
 
+    private var voiceState by mutableStateOf(VoiceState.IDLE)
+    private var micLevel by mutableStateOf(0f)
+    private var heard by mutableStateOf("")
+    private var answer by mutableStateOf("")
+    private var saveable by mutableStateOf(false)
+    private var savedOnce by mutableStateOf(false)
+    private var showCard by mutableStateOf(false)
+    private var online by mutableStateOf(false)
+    private var mode by mutableStateOf(MonixaMode.SILENT)
+    private var voiceLang by mutableStateOf("en-IN")
+    private var wakeOn by mutableStateOf(false)
+    private var screenOn by mutableStateOf(false)
+    private var controlOn by mutableStateOf(false)
+    private var showSettings by mutableStateOf(false)
+    private var input by mutableStateOf("")
+
+    private var afterMicGranted: (() -> Unit)? = null
+
     private val micPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val next = afterMicGranted
+        afterMicGranted = null
+        if (granted) next?.invoke() else toast("Mic permission venum, appo thaan pesa mudiyum.")
+    }
+
+    private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
 
@@ -61,10 +121,25 @@ class MainActivity : ComponentActivity() {
         control = MonixaControl(this)
         voice = VoiceEngine(this)
         voice.initTts()
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        voice.onSpeakDone = {
+            runOnUiThread { if (voiceState == VoiceState.SPEAKING) voiceState = VoiceState.IDLE }
         }
-        setContent { MonixaScreen() }
+        window.statusBarColor = 0xFF05060A.toInt()
+        window.navigationBarColor = 0xFF05060A.toInt()
+        refreshState()
+
+        // Reminders and the listening notification need this on Android 13+.
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        setContent { MonixaTheme { HomeScreen() } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshState()
     }
 
     override fun onDestroy() {
@@ -72,278 +147,373 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    @OptIn(ExperimentalMaterial3Api::class)
-    @Composable
-    fun MonixaScreen() {
-        var input by remember { mutableStateOf("") }
-        var answer by remember { mutableStateOf("Vanakkam! Naan Monixa. Orb-a tap panni pesunga.") }
-        var mode by remember { mutableStateOf(if (orchestrator.isOnline()) "online" else "offline") }
-        var apiKey by remember { mutableStateOf(orchestrator.memoryStore().getApiKey()) }
-        var openRouterKey by remember { mutableStateOf(orchestrator.memoryStore().getOpenRouterKey()) }
-        var groqKey by remember { mutableStateOf(orchestrator.memoryStore().getGroqKey()) }
-        var controlMode by remember { mutableStateOf(control.mode()) }
-        var voiceState by remember { mutableStateOf(VoiceState.IDLE) }
-        var showAnswer by remember { mutableStateOf(false) }
-        var showSettings by remember { mutableStateOf(false) }
-        var listeningOn by remember { mutableStateOf(false) }
-        var screenOn by remember { mutableStateOf(control.screenAccess()) }
-        var phoneControlOn by remember { mutableStateOf(control.phoneControl()) }
-        var pickedImage by remember { mutableStateOf<Uri?>(null) }
-        var menuOpen by remember { mutableStateOf(false) }
+    private fun refreshState() {
+        mode = control.mode()
+        online = orchestrator.isOnline()
+        voiceLang = orchestrator.memoryStore().getVoiceLang()
+        wakeOn = WakeWordService.running
+        screenOn = control.screenAccess()
+        controlOn = control.phoneControl()
+    }
 
-        // Must use rememberLauncherForActivityResult inside Compose. Calling the
-        // Activity's registerForActivityResult during composition crashes on launch
-        // ("must call register before they are STARTED").
-        val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            pickedImage = uri
-            if (uri != null) {
-                answer = "Image receive panniten. Image analysis v0.7-la varum — ippo text/voice-la kekkalam."
-                showAnswer = true
-            }
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+
+    private fun withMic(block: () -> Unit) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            block()
+        } else {
+            afterMicGranted = block
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
         }
+    }
 
-        val infinite = rememberInfiniteTransition(label = "orb")
-        val pulse by infinite.animateFloat(
-            initialValue = 1f,
-            targetValue = if (voiceState == VoiceState.IDLE) 1f else 1.18f,
-            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-            label = "pulse"
-        )
-        val statusText = when (voiceState) {
-            VoiceState.IDLE -> "Hey Monixa nu koopidunga"
-            VoiceState.LISTENING -> "Listening..."
-            VoiceState.THINKING -> "Thinking..."
-            VoiceState.SPEAKING -> "Monixa speaking..."
+    private fun showMessage(text: String) {
+        heard = ""
+        answer = text
+        saveable = false
+        savedOnce = false
+        showCard = true
+    }
+
+    private fun ask(text: String) {
+        val q = text.trim()
+        if (q.isEmpty()) return
+        if (control.isOff()) {
+            voiceState = VoiceState.IDLE
+            showMessage("Monixa OFF-la irukku. Settings-la Silent illa Sound select pannunga.")
+            return
         }
-
-        fun ask(text: String) {
-            if (text.isBlank()) return
-            if (control.isOff()) {
-                answer = "Monixa OFF-la irukku. SILENT illa SOUND select pannunga."
-                showAnswer = true
-                voiceState = VoiceState.IDLE
-                return
+        voiceState = VoiceState.THINKING
+        heard = q
+        answer = ""
+        showCard = true
+        saveable = false
+        savedOnce = false
+        // Network calls must not run on the main thread.
+        Thread {
+            val reply: Reply = try {
+                orchestrator.answer(q)
+            } catch (e: Exception) {
+                Reply("Sorry, oru error aachu: ${e.message}", "offline")
             }
-            voiceState = VoiceState.THINKING
-            // Online brains do network calls — must not run on the main thread
-            // (NetworkOnMainThreadException crashes the app when asking online).
-            Thread {
-                val (reply, usedMode) = try {
-                    orchestrator.answer(text)
-                } catch (e: Exception) {
-                    "Sorry, oru error aachu: ${e.message}" to "offline"
+            runOnUiThread {
+                answer = reply.text
+                saveable = reply.saveable
+                online = orchestrator.isOnline()
+                if (control.canSpeakWhenAsked()) {
+                    voiceState = VoiceState.SPEAKING
+                    voice.speak(reply.text.take(500))
+                } else {
+                    voiceState = VoiceState.IDLE
                 }
-                runOnUiThread {
-                    answer = reply
-                    mode = usedMode
-                    showAnswer = true
-                    if (control.canSpeakWhenAsked()) {
-                        voiceState = VoiceState.SPEAKING
-                        voice.speak(reply.take(500))
-                        voiceState = VoiceState.IDLE
-                    } else {
-                        voiceState = VoiceState.IDLE
-                    }
-                }
-            }.start()
-        }
-
-        fun startListening() {
-            if (control.isOff()) {
-                answer = "Monixa OFF-la irukku. SILENT illa SOUND select pannunga."
-                showAnswer = true
-                return
             }
+        }.start()
+    }
+
+    private fun startListening() {
+        if (control.isOff()) {
+            showMessage("Monixa OFF-la irukku. Settings-la Silent illa Sound select pannunga.")
+            return
+        }
+        withMic {
+            voice.stopSpeaking()
             voiceState = VoiceState.LISTENING
-            voice.listen("en-IN", onResult = { heard ->
-                input = heard
-                answer = "Neenga sonnadhu: $heard"
-                showAnswer = true
-                ask(heard)
-            }, onError = { err ->
-                voiceState = VoiceState.IDLE
-                answer = err
-                showAnswer = true
-            })
+            micLevel = 0f
+            voice.listen(
+                orchestrator.memoryStore().getVoiceLang(),
+                onResult = { text ->
+                    micLevel = 0f
+                    ask(text)
+                },
+                onError = { err ->
+                    micLevel = 0f
+                    voiceState = VoiceState.IDLE
+                    showMessage(err)
+                },
+                onRms = { db -> micLevel = ((db + 2f) / 12f).coerceIn(0f, 1f) }
+            )
         }
+    }
 
-        MaterialTheme(colorScheme = darkColorScheme()) {
+    private fun onOrbTap() {
+        when (voiceState) {
+            VoiceState.IDLE -> startListening()
+            VoiceState.LISTENING -> {
+                voice.cancelListening()
+                micLevel = 0f
+                voiceState = VoiceState.IDLE
+            }
+            VoiceState.SPEAKING -> {
+                voice.stopSpeaking()
+                voiceState = VoiceState.IDLE
+            }
+            VoiceState.THINKING -> {}
+        }
+    }
+
+    private fun sendTyped() {
+        val t = input
+        input = ""
+        ask(t)
+    }
+
+    private fun setMode(m: MonixaMode) {
+        control.setMode(m)
+        mode = m
+        if (m == MonixaMode.OFF) {
+            // OFF is a real kill switch: stop listening, speaking and the background service now.
+            voice.cancelListening()
+            voice.stopSpeaking()
+            voiceState = VoiceState.IDLE
+            micLevel = 0f
+            stopService(Intent(this, WakeWordService::class.java))
+            wakeOn = false
+        }
+    }
+
+    private fun setWake(enabled: Boolean) {
+        if (!enabled) {
+            stopService(Intent(this, WakeWordService::class.java))
+            wakeOn = false
+            return
+        }
+        if (control.isOff()) {
+            toast("Monixa OFF-la irukku. Mudhalla Silent illa Sound select pannunga.")
+            return
+        }
+        withMic {
+            ContextCompat.startForegroundService(this, Intent(this, WakeWordService::class.java))
+            wakeOn = true
+        }
+    }
+
+    private fun setScreen(enabled: Boolean) {
+        control.setScreenAccess(enabled)
+        screenOn = enabled
+        if (enabled && MonixaAccessibilityService.instance == null) {
+            toast("Accessibility settings-la Monixa ON pannunga.")
+        }
+    }
+
+    private fun setControl(enabled: Boolean) {
+        control.setPhoneControl(enabled)
+        controlOn = enabled
+        if (enabled && MonixaAccessibilityService.instance == null) {
+            toast("Accessibility settings-la Monixa ON pannunga.")
+        }
+    }
+
+    private fun saveAnswer() {
+        orchestrator.memoryStore().saveFact(answer.take(500))
+        savedOnce = true
+    }
+
+    // ------------------------------------------------------------------ UI
+
+    @Composable
+    private fun HomeScreen() {
+        val haptic = LocalHapticFeedback.current
+        Box(Modifier.fillMaxSize()) {
+            AuroraBackground()
             Column(
-                modifier = Modifier.fillMaxSize().background(Color.Black)
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 14.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                TopBar()
+                Column(
+                    Modifier.weight(1f).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // M bars icon = menu button. Click opens floating menu.
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            verticalAlignment = Alignment.Bottom,
-                            modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFF101418))
-                                .clickable { menuOpen = !menuOpen }.padding(8.dp)
+                    MonixaOrb(
+                        state = voiceState,
+                        level = micLevel,
+                        modifier = Modifier.size(260.dp).clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
                         ) {
-                            listOf(10, 18, 26, 18, 10).forEach { h ->
-                                Box(Modifier.width(5.dp).height(h.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF29B6F6)))
-                            }
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onOrbTap()
                         }
-                        Text("MONIXA", color = Color.White, style = MaterialTheme.typography.titleLarge)
-                    }
-                    Text(if (mode == "online") "Online" else "Offline", color = Color(0xFF29B6F6), style = MaterialTheme.typography.bodyMedium)
+                    )
+                    Text(
+                        text = caption(),
+                        color = MX.TextDim,
+                        fontSize = 15.sp,
+                        letterSpacing = 0.5.sp
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    AnimatedVisibility(visible = showCard) { AnswerCard() }
                 }
-                Spacer(Modifier.height(48.dp))
-                // Bar animation from user's design: dot, bar, slanted, M, slanted, bar, dot.
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.height(150.dp).clickable { startListening() }
-                ) {
-                    val elements = listOf(22, 64, 84, 120, 120, 84, 64, 22)
-                    elements.forEachIndexed { i, base ->
-                        val animated by infinite.animateFloat(
-                            initialValue = 0.55f,
-                            targetValue = if (voiceState == VoiceState.IDLE) 0.8f else 1.15f,
-                            animationSpec = infiniteRepeatable(tween(450 + i * 110), RepeatMode.Reverse),
-                            label = "bar$i"
+                InputBar()
+            }
+            if (showSettings) {
+                SettingsSheet(
+                    memory = orchestrator.memoryStore(),
+                    mode = mode,
+                    onMode = { setMode(it) },
+                    voiceLang = voiceLang,
+                    onLang = {
+                        orchestrator.memoryStore().setVoiceLang(it)
+                        voiceLang = it
+                    },
+                    wakeOn = wakeOn,
+                    onWake = { setWake(it) },
+                    screenOn = screenOn,
+                    onScreen = { setScreen(it) },
+                    controlOn = controlOn,
+                    onControl = { setControl(it) },
+                    onOpenAccessibility = {
+                        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    },
+                    onOpenOverlay = {
+                        startActivity(
+                            Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
                         )
-                        val isDot = i == 0 || i == elements.lastIndex
-                        val isM = i == 3 || i == 4
-                        Box(
-                            modifier = Modifier
-                                .width(if (isDot) 22.dp else if (isM) 40.dp else 30.dp)
-                                .height((base * animated).dp)
-                                .rotate(if (i == 2) -18f else if (i == 3) -28f else if (i == 4) 28f else if (i == 5) 18f else 0f)
-                                .clip(RoundedCornerShape(if (isDot) 50 else 24))
-                                .background(Color(if (isM) 0xFF00E5FF else 0xFF0091EA))
-                        )
+                    },
+                    onGetGeminiKey = {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/app/apikey")))
+                    },
+                    onDismiss = {
+                        showSettings = false
+                        refreshState()
                     }
-                }
-                Spacer(Modifier.height(20.dp))
-                Text(statusText, color = Color.White, style = MaterialTheme.typography.bodyLarge)
-                Text("Bars-a tap panni pesunga", color = Color(0xFF90CAF9), style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(20.dp))
-                if (menuOpen) {
-                    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF101418))) {
-                        Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("MONIXA Menu — on/off ellame inga", color = Color.White)
-                Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { control.setMode(MonixaMode.SILENT); controlMode = MonixaMode.SILENT }) { Text("Silent") }
-                    Button(onClick = { control.setMode(MonixaMode.SOUND); controlMode = MonixaMode.SOUND }) { Text("Sound") }
-                    Button(onClick = { control.setMode(MonixaMode.OFF); controlMode = MonixaMode.OFF; voiceState = VoiceState.IDLE }) { Text("OFF") }
-                }
-                Text("Control: $controlMode", color = Color(0xFF90CAF9), style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = {
-                    listeningOn = !listeningOn
-                    val svc = Intent(this@MainActivity, WakeWordService::class.java)
-                    if (listeningOn) {
-                        ContextCompat.startForegroundService(this@MainActivity, svc)
-                        answer = "\"Hey Monixa\" listening ON. App-a close pannalum, koopitta pesuven. Battery konjam adhigam use aagum."
-                    } else {
-                        stopService(svc)
-                        answer = "\"Hey Monixa\" listening OFF."
-                    }
-                    showAnswer = true
-                }) { Text(if (listeningOn) "Hey Monixa listening: ON" else "Hey Monixa listening: OFF") }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
-                        screenOn = !screenOn
-                        control.setScreenAccess(screenOn)
-                        answer = if (screenOn) "Screen paakka permission ON." else "Screen paakka permission OFF. Screen data clear panniten."
-                        showAnswer = true
-                    }) { Text(if (screenOn) "Screen paakka: ON" else "Screen paakka: OFF") }
-                    Button(onClick = {
-                        phoneControlOn = !phoneControlOn
-                        control.setPhoneControl(phoneControlOn)
-                        answer = if (phoneControlOn) "Phone control ON." else "Phone control OFF."
-                        showAnswer = true
-                    }) { Text(if (phoneControlOn) "Phone control: ON" else "Phone control: OFF") }
-                }
-                TextButton(onClick = {
-                    startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                }) { Text("Phone Accessibility settings open pannu") }
-                TextButton(onClick = {
-                    startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
-                }) { Text("Dynamic Island overlay permission") }
-                Button(onClick = {
-                    if (com.monixa.app.control.MonixaOverlay.canDraw(this@MainActivity)) {
-                        com.monixa.app.control.MonixaOverlay.showReply(this@MainActivity, "Vanakkam! Naan Monixa. Dynamic Island work aaguthu.")
-                        answer = "Island test anuppiten. Camera-ku keezha paarunga."
-                    } else {
-                        answer = "Overlay permission innum kudukkala. Mela button tap panni Allow kudunga."
-                    }
-                    showAnswer = true
-                }) { Text("Dynamic Island test") }
-                TextButton(onClick = { showSettings = !showSettings }) {
-                    Text(if (showSettings) "Hide settings" else "Settings — Gemini free key")
-                }
-                if (showSettings) {
-                    Text("Free key: aistudio.google.com → Get API key → Create. Card vendaam.", color = Color(0xFF90CAF9), style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(value = apiKey, onValueChange = { apiKey = it }, label = { Text("Gemini API key") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = openRouterKey, onValueChange = { openRouterKey = it }, label = { Text("OpenRouter key (backup, free)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = groqKey, onValueChange = { groqKey = it }, label = { Text("Groq key (backup, free)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            orchestrator.memoryStore().setApiKey(apiKey)
-                            orchestrator.memoryStore().setOpenRouterKey(openRouterKey)
-                            orchestrator.memoryStore().setGroqKey(groqKey)
-                            answer = if (orchestrator.memoryStore().getApiKey().isNotBlank()) "Gemini key save aachu. Ippo online kelvi kekkalam." else "Gemini key save aagala — key box-la paste panni Save keys tap pannunga."
-                            showAnswer = true
-                        }) { Text("Save keys") }
-                        Button(onClick = {
-                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/app/apikey")))
-                        }) { Text("Get free key") }
-                    }
-                }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                if (showAnswer) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF101418))
+                )
+            }
+        }
+    }
+
+    private fun caption(): String = when (voiceState) {
+        VoiceState.IDLE -> if (mode == MonixaMode.OFF) "Monixa is off" else "Tap to talk"
+        VoiceState.LISTENING -> "Listening…"
+        VoiceState.THINKING -> "Thinking…"
+        VoiceState.SPEAKING -> "Speaking — tap to stop"
+    }
+
+    @Composable
+    private fun TopBar() {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "MONIXA",
+                color = MX.Text,
+                fontSize = 16.sp,
+                letterSpacing = 5.sp,
+                fontWeight = FontWeight.Light
+            )
+            Spacer(Modifier.weight(1f))
+            StatusPill()
+            Spacer(Modifier.width(10.dp))
+            Box(
+                Modifier.size(40.dp).glass(CircleShape).clickable { showSettings = true },
+                contentAlignment = Alignment.Center
+            ) { SlidersIcon(MX.Text) }
+        }
+    }
+
+    @Composable
+    private fun StatusPill() {
+        val label = when {
+            mode == MonixaMode.OFF -> "Off"
+            online -> "Online"
+            else -> "Offline"
+        }
+        val dot = when {
+            mode == MonixaMode.OFF -> MX.Danger
+            online -> Color(0xFF4ADE80)
+            else -> Color(0xFFFBBF24)
+        }
+        Row(
+            Modifier.glass(RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
+            Spacer(Modifier.width(7.dp))
+            Text(label, color = MX.TextDim, fontSize = 12.sp)
+        }
+    }
+
+    @Composable
+    private fun AnswerCard() {
+        Column(
+            Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp), strong = true).padding(18.dp)
+        ) {
+            if (heard.isNotBlank()) {
+                Text(heard, color = MX.TextFaint, fontSize = 13.sp, maxLines = 2)
+                Spacer(Modifier.height(6.dp))
+            }
+            Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+                Text(
+                    text = if (answer.isBlank()) "…" else answer,
+                    color = MX.Text,
+                    fontSize = 17.sp,
+                    lineHeight = 24.sp
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (saveable && answer.isNotBlank()) {
+                    Box(
+                        Modifier.glass(RoundedCornerShape(50))
+                            .clickable { if (!savedOnce) saveAnswer() }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text(answer, color = Color.White)
-                            if (pickedImage != null) {
-                                Spacer(Modifier.height(8.dp))
-                                Text("Image selected: ${pickedImage?.lastPathSegment}", color = Color(0xFF90CAF9), style = MaterialTheme.typography.bodySmall)
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { startListening() }) { Text("🎤 Speak") }
-                                Button(onClick = { imagePicker.launch("image/*") }) { Text("Image") }
-                                TextButton(onClick = { showAnswer = false }) { Text("Close") }
-                            }
-                        }
+                        Text(
+                            if (savedOnce) "Saved ✓" else "Save to memory",
+                            color = if (savedOnce) MX.Sky else MX.TextDim,
+                            fontSize = 13.sp
+                        )
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                // Floating prompt nav at the bottom.
-                Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                        .background(Color(0xFF101418)).padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Button(onClick = { startListening() }, shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0091EA))) { Text("🎤") }
-                    OutlinedTextField(
-                        value = input,
-                        onValueChange = { input = it },
-                        placeholder = { Text("Type something...") },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Button(onClick = { ask(input); input = "" }, shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0091EA))) { Text("➤", color = Color.White) }
-                }
+                Box(
+                    Modifier.size(32.dp).clickable { showCard = false },
+                    contentAlignment = Alignment.Center
+                ) { CloseIcon(MX.TextDim) }
             }
         }
+    }
+
+    @Composable
+    private fun InputBar() {
+        Row(
+            Modifier.fillMaxWidth()
+                .glass(RoundedCornerShape(32.dp), strong = true)
+                .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BasicTextField(
+                value = input,
+                onValueChange = { input = it },
+                singleLine = true,
+                textStyle = TextStyle(color = MX.Text, fontSize = 16.sp),
+                cursorBrush = SolidColor(MX.Sky),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { sendTyped() }),
+                modifier = Modifier.weight(1f),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (input.isEmpty()) Text("Ask Monixa…", color = MX.TextFaint, fontSize = 16.sp)
+                        inner()
+                    }
+                }
+            )
+            Spacer(Modifier.width(8.dp))
+            if (input.isBlank()) {
+                RoundButton(onClick = { onOrbTap() }) {
+                    if (voiceState == VoiceState.LISTENING) StopIcon(MX.BgMid) else MicIcon(MX.BgMid)
+                }
+            } else {
+                RoundButton(onClick = { sendTyped() }) { SendIcon(MX.BgMid) }
+            }
+        }
+    }
+
+    @Composable
+    private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape)
+                .background(Brush.linearGradient(listOf(MX.Sky, MX.Violet)))
+                .clickable { onClick() },
+            contentAlignment = Alignment.Center
+        ) { content() }
     }
 }

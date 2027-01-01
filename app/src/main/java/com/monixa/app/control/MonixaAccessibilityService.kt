@@ -24,7 +24,27 @@ class MonixaAccessibilityService : AccessibilityService() {
         @Volatile var lastApp: String = ""
         @Volatile var lastScreenText: String = ""
         @Volatile var enabledByUser: Boolean = false
+
+        /**
+         * Banking / payment / password-manager / authenticator apps.
+         * MONIXA never reads these screens and never clicks inside them.
+         * (Pattern match on the package name, so new bank apps are covered too.)
+         */
+        private val SENSITIVE_PACKAGE_HINTS = listOf(
+            "paisa", "phonepe", "paytm", "bhim", "upi", "npci", "bank", "wallet", "gpay",
+            "sbi", "icici", "hdfc", "axis", "kotak", "pnb", "authenticator", "otp",
+            "lastpass", "bitwarden", "1password", "keepass", "passwordmanager"
+        )
+
+        fun isSensitivePackage(pkg: String?): Boolean {
+            val p = (pkg ?: "").lowercase()
+            if (p.isEmpty()) return false
+            return SENSITIVE_PACKAGE_HINTS.any { p.contains(it) }
+        }
     }
+
+    /** True if the app currently on screen is a banking/payment/password app. */
+    fun inSensitiveApp(): Boolean = isSensitivePackage(rootInActiveWindow?.packageName?.toString())
 
     override fun onServiceConnected() {
         instance = this
@@ -37,6 +57,7 @@ class MonixaAccessibilityService : AccessibilityService() {
             event?.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return
         val root = rootInActiveWindow ?: return
         lastApp = event.packageName?.toString() ?: ""
+        if (isSensitivePackage(lastApp)) { lastScreenText = ""; return }
         lastScreenText = collectText(root).take(2000)
     }
 
@@ -54,13 +75,14 @@ class MonixaAccessibilityService : AccessibilityService() {
     /** Fresh screen read, only if screen access permission is ON. */
     fun readScreenNow(): String {
         if (!MonixaControl(this).screenAccess()) return ""
+        if (inSensitiveApp()) { lastScreenText = ""; return "" }
         val root = rootInActiveWindow ?: return lastScreenText
         lastScreenText = collectText(root).take(2000)
         return lastScreenText
     }
 
     private fun controlAllowed(): Boolean =
-        MonixaControl(this).phoneControl() && !MonixaControl(this).isOff()
+        MonixaControl(this).phoneControl() && !MonixaControl(this).isOff() && !inSensitiveApp()
 
     /** Click the first clickable node whose text/description contains [text]. */
     fun clickText(text: String): Boolean {

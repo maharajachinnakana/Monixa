@@ -8,8 +8,8 @@ import java.net.URL
 /**
  * Skill updater: keeps skills at peak WITHOUT retraining the model.
  * How it works:
- * 1. Online + Wi-Fi: download a signed skill-pack JSON (data only, never code — Play forbids downloading executable code).
- * 2. Save new facts / commands into MemoryStore + local skill-pack file.
+ * 1. Online + Wi-Fi: download the skill-pack JSON (data only, never code). NOTE: there is no signature check yet, so only point packUrl at a repo you control.
+ * 2. Save the pack to a local file only (never into user memory silently).
  * 3. Offline: MONIXA answers from that saved pack + RAG facts. That is why offline stays useful.
  * 4. Model weights never change on the phone. New tech is learned as DATA, not as weights.
  *
@@ -32,7 +32,6 @@ class SkillUpdater(private val context: Context) {
             context.openFileOutput("skill-pack-v1.json", Context.MODE_PRIVATE).use {
                 it.write(json.toByteArray())
             }
-            memory.saveFact("Skill pack updated: $json".take(500))
             "Skill pack update aachu. Offline-la ithu use aagum."
         } catch (e: Exception) {
             "Skill update fail: ${e.message}. Offline pack thaan use aagum."

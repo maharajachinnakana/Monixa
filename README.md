@@ -1,16 +1,25 @@
 # MONIXA — Personal AI Assistant (Android, Kotlin)
 
 Voice-first, modular, personal AI for Android. Built phone-only, no PC.
-Brain is switchable: Gemini (free tier, MVP) -> GPT / Claude (paid, later) -> local (limited).
+Brain is switchable: Gemini (free tier) -> OpenRouter (free) -> Groq (free) -> local rules. GPT / Claude can be added later.
 
-**MVP v0.1:** Dashboard + tap-to-talk (Tamil/English) + 1 cloud provider + Room memory + 3 skills.
-**Not in MVP:** always-on wake-word, offline LLM, default-assistant replacement.
+## What works (v1.4.0)
+- Glass-style home: one orb + one input pill. Everything else is in Settings (sliders button).
+- Tap-to-talk in English / Tamil / Malayalam (phone's Google speech recognizer).
+- "Hey Monixa" background listening (foreground service, uses battery).
+- Local commands online or offline: time, date, battery, reminders, remember, calculator, teacher lessons.
+- Screen read + phone control through Accessibility (each its own switch, both OFF by default).
+- Web research with sources (Tavily key) and teacher lessons from the cloud brain.
 
-See `docs/ARCHITECTURE.md` for full architecture, cost, risks, and roadmap.
+## Safety rules built in
+- API keys are encrypted with the Android Keystore. Never commit keys.
+- Nothing is saved to memory unless you say "remember ..." or tap "Save to memory".
+- Banking, payment, password and authenticator apps are never read or clicked.
+- Sensitive buttons (pay, send, delete, confirm...) need a spoken "yes" first.
+- OFF mode stops listening, speaking and the background service immediately.
+- App backup is disabled so keys do not leave the phone in backups.
 
 ## Build (phone-only)
-Push to GitHub -> GitHub Actions builds APK -> download from Actions -> install on test phone.
-No Android Studio on phone needed.
+Push to GitHub -> GitHub Actions builds the APK -> download from the Actions tab -> install on the test phone.
 
-## Security
-Never commit API keys. Enter them in app Settings (Keystore). 
+See `docs/ARCHITECTURE.md` for the long-term plan and `CHANGELOG.md` for what changed.

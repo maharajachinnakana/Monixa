@@ -76,6 +76,21 @@ class ResearchEngine(private val tavilyKey: String, private val geminiKey: Strin
         return answer + "\n\nSources:\n" + sources.joinToString("\n") { "- ${it.title}: ${it.url}" }
     }
 
+    /**
+     * Same as [research] but returns null when the AI call fails, so a failure
+     * string is never shown or saved as if it were a real answer.
+     */
+    fun researchOrNull(question: String, ask: (String) -> String?): String? {
+        val sources = search(question)
+        if (sources.isEmpty()) return ask(question)
+        val context = sources.joinToString("\n\n") { s ->
+            "Source: ${s.title} (${s.url})\n${s.snippet}"
+        }
+        val prompt = "Research this question using ONLY the sources below. Cite the source URL for each fact. If sources disagree, say so. Question: $question\n\n$context"
+        val answer = ask(prompt) ?: return null
+        return answer + "\n\nSources:\n" + sources.joinToString("\n") { "- ${it.title}: ${it.url}" }
+    }
+
     companion object {
         fun encode(q: String) = URLEncoder.encode(q, "UTF-8")
     }

@@ -18,14 +18,24 @@ import java.util.Locale
  */
 class OfflineBrain(private val context: Context, private val memory: com.monixa.app.memory.MemoryStore) {
 
-    fun answer(text: String): String {
+    /** Full offline answer: local command, or a polite "I am offline" message. */
+    fun answer(text: String): String = tryLocal(text) ?: OFFLINE_FALLBACK
+
+    /**
+     * Returns an answer only if the text is a local command (time, date, battery,
+     * reminder, remember, teacher, calculator...). Returns null otherwise, so the
+     * online brain can handle it. Works online AND offline.
+     */
+    fun tryLocal(text: String): String? {
         val t = text.trim().lowercase(Locale.ROOT)
+        // Short phrases only, so "what is time dilation" is not treated as "what time is it".
+        val short = t.split(Regex("\\s+")).size <= 6
         return when {
-            t.contains("time") || t.contains("neram") || t.contains("மணி") ->
+            short && (Regex("\\b(time|neram)\\b").containsMatchIn(t) || t.contains("மணி")) ->
                 "Ippo time " + SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date()) + "."
-            t.contains("date") || t.contains("today") || t.contains("inru") || t.contains("இன்று") ->
+            short && (Regex("\\b(date|today|inru)\\b").containsMatchIn(t) || t.contains("இன்று")) ->
                 "Inniku date " + SimpleDateFormat("dd MMMM yyyy", Locale.getDefault()).format(Date()) + "."
-            t.contains("battery") ->
+            short && t.contains("battery") ->
                 "Battery " + batteryPercent() + "% irukku."
             t.contains("your name") || t.contains("who are you") || t.contains("what is your name") ->
                 "Naan Monixa, unga personal voice AI. Offline-la time, date, battery, reminder, teacher lesson solluven. Internet + Gemini key iruntha online-la search panni smart-a answer pannuven."
@@ -69,14 +79,18 @@ class OfflineBrain(private val context: Context, private val memory: com.monixa.
             t.contains("open settings") -> {
                 openApp("com.android.settings"); "Settings open panniten."
             }
-            t.contains("hello") || t.contains("hi") || t.contains("vanakkam") || t.contains("வணக்கம்") ->
+            short && (Regex("\\b(hi|hello|vanakkam)\\b").containsMatchIn(t) || t.contains("வணக்கம்")) ->
                 "Vanakkam! Naan Monixa. Internet illa-naalum naan offline-la work pannuven. Time, date, battery kekkalam, illa 'remember ...' nu solli nyabagam veikkalam."
             else -> {
                 val calc = tryCalculate(t)
-                if (calc != null) "Answer: $calc"
-                else "Internet illa, offline mode-la irukken. Ippo time, date, battery, simple calculation, illa 'remember' mattum panna mudiyum. Internet vantha, online brain-la search panni answer pannuven."
+                if (calc != null) "Answer: $calc" else null
             }
         }
+    }
+
+    companion object {
+        const val OFFLINE_FALLBACK =
+            "Internet illa, offline mode-la irukken. Ippo time, date, battery, simple calculation, reminder, illa 'remember' mattum panna mudiyum. Internet vantha, online brain-la search panni answer pannuven."
     }
 
     private fun batteryPercent(): Int {

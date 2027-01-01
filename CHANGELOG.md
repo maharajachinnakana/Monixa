@@ -2,8 +2,10 @@
 
 ## 1.4.0
 UI
-- New glass-minimal home screen (orb, input pill, answer card). Old M-bars and menu card removed.
-- Settings moved into one bottom sheet: mode, voice language, permissions, keys, memory.
+- New glass-minimal home screen (bars animation, input pill, answer card). Old menu card removed.
+- App icon and menu button use the MONIXA logo (traced from the brand artwork, sky-to-violet colours).
+- Voice animation is the MONIXA bar artwork (dot, bar, M, bar, dot) with exact shapes; each piece moves with state (idle / listening / thinking / speaking).
+- Tap the logo (top left) to open the menu: mode, voice language, permissions, keys, memory.
 - Voice language selector: English / Tamil / Malayalam (also used by "Hey Monixa").
 
 Fixes

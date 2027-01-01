@@ -4,7 +4,7 @@ Voice-first, modular, personal AI for Android. Built phone-only, no PC.
 Brain is switchable: Gemini (free tier) -> OpenRouter (free) -> Groq (free) -> local rules. GPT / Claude can be added later.
 
 ## What works (v1.4.0)
-- Glass-style home: one orb + one input pill. Everything else is in Settings (sliders button).
+- Glass-style home: MONIXA bar animation + one input pill. Tap the logo (top left) for the menu.
 - Tap-to-talk in English / Tamil / Malayalam (phone's Google speech recognizer).
 - "Hey Monixa" background listening (foreground service, uses battery).
 - Local commands online or offline: time, date, battery, reminders, remember, calculator, teacher lessons.

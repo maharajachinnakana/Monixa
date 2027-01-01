@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,11 +65,11 @@ import com.monixa.app.ui.AuroraBackground
 import com.monixa.app.ui.CloseIcon
 import com.monixa.app.ui.MX
 import com.monixa.app.ui.MicIcon
-import com.monixa.app.ui.MonixaOrb
+import com.monixa.app.ui.MonixaBars
+import com.monixa.app.ui.MonixaLogo
 import com.monixa.app.ui.MonixaTheme
 import com.monixa.app.ui.SendIcon
 import com.monixa.app.ui.SettingsSheet
-import com.monixa.app.ui.SlidersIcon
 import com.monixa.app.ui.StopIcon
 import com.monixa.app.ui.VoiceState
 import com.monixa.app.ui.glass
@@ -324,10 +325,10 @@ class MainActivity : ComponentActivity() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    MonixaOrb(
+                    MonixaBars(
                         state = voiceState,
                         level = micLevel,
-                        modifier = Modifier.size(260.dp).clickable(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) {
@@ -392,20 +393,15 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun TopBar() {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "MONIXA",
-                color = MX.Text,
-                fontSize = 16.sp,
-                letterSpacing = 5.sp,
-                fontWeight = FontWeight.Light
-            )
+            // The MONIXA logo is the menu button: tap it to open the menu.
+            Box(
+                Modifier.glass(RoundedCornerShape(16.dp))
+                    .clickable { showSettings = true }
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                contentAlignment = Alignment.Center
+            ) { MonixaLogo(Modifier.width(46.dp)) }
             Spacer(Modifier.weight(1f))
             StatusPill()
-            Spacer(Modifier.width(10.dp))
-            Box(
-                Modifier.size(40.dp).glass(CircleShape).clickable { showSettings = true },
-                contentAlignment = Alignment.Center
-            ) { SlidersIcon(MX.Text) }
         }
     }
 

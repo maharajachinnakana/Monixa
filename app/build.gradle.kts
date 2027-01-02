@@ -49,6 +49,8 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+        // The offline-AI library is built with a newer Kotlin than this project; allow reading it.
+        freeCompilerArgs += listOf("-Xskip-metadata-version-check")
     }
     // Teaching packs live once in /packs at the repo root and are copied into the APK.
     sourceSets {

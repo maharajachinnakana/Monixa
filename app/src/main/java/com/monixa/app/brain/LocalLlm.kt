@@ -51,7 +51,7 @@ object LocalLlm {
             try { engine?.close() } catch (e: Exception) { }
             engine = null; loadedFile = null
         }
-        dir(c).listFiles()?.forEach { it.delete() }
+        dir(c).listFiles()?.forEach { if (!it.name.endsWith(".part")) it.delete() }
     }
 
     /** Blocking download with progress (run on a background thread). Returns true if finished. */
@@ -61,15 +61,24 @@ object LocalLlm {
         progress = 0; status = "Downloading..."
         var conn: HttpURLConnection? = null
         return try {
+            // Resume: if an earlier download was cut (5G drop, app closed), continue from the same byte.
+            val have = if (tmp.exists()) tmp.length() else 0L
             conn = URL(m.url).openConnection() as HttpURLConnection
             conn.connectTimeout = 15_000
             conn.readTimeout = 30_000
             conn.instanceFollowRedirects = true
-            if (conn.responseCode != 200) { status = "Download failed (${conn.responseCode})"; progress = -1; return false }
-            val total = conn.contentLengthLong
-            var done = 0L
+            if (have > 0) conn.setRequestProperty("Range", "bytes=$have-")
+            val code = conn.responseCode
+            val resumed = code == 206
+            if (code != 200 && !resumed) {
+                if (code == 416) tmp.delete() // stale partial file
+                status = "Download failed ($code), try again"; progress = -1; return false
+            }
+            val start = if (resumed) have else 0L
+            val total = if (conn.contentLengthLong > 0) conn.contentLengthLong + start else -1L
+            var done = start
             conn.inputStream.use { ins ->
-                tmp.outputStream().use { out ->
+                java.io.FileOutputStream(tmp, resumed).use { out ->
                     val buf = ByteArray(64 * 1024)
                     while (true) {
                         val n = ins.read(buf)
@@ -80,13 +89,13 @@ object LocalLlm {
                     }
                 }
             }
-            if (total > 0 && done != total) { tmp.delete(); status = "Download incomplete, try again"; progress = -1; return false }
+            if (total > 0 && done != total) { status = "Connection cut. Tap download again — it continues from where it stopped."; progress = -1; return false }
             delete(c)
             if (!tmp.renameTo(dest)) { tmp.delete(); status = "Could not save model"; progress = -1; return false }
             progress = 100; status = "Ready"
             true
         } catch (e: Exception) {
-            tmp.delete(); status = "Download error: ${e.message}"; progress = -1
+            status = "Connection cut. Tap download again — it continues from where it stopped."; progress = -1
             false
         } finally {
             conn?.disconnect()

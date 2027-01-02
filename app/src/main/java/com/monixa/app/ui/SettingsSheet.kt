@@ -269,7 +269,7 @@ fun SettingsSheet(
 
             SectionTitle("Offline AI model")
             Text(
-                "A small AI that runs on this phone when there is no internet. Weaker than Gemini/GPT, Tamil is basic, phone gets warm. Download once on Wi-Fi.",
+                "A small AI that runs on this phone when there is no internet. Weaker than Gemini/GPT, Tamil is basic, phone gets warm. Works on Wi-Fi or mobile data. If the connection drops, tap again and it continues.",
                 color = MX.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp)
             )
             if (llmInstalled != null) {

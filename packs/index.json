@@ -1,0 +1,22 @@
+{
+ "packs": [
+  {
+   "id": "english-coach",
+   "file": "english-coach.json",
+   "version": 1,
+   "sha256": "45284ed9b933d92d123398cdf7a7b6801fa496a58333e6882b937ee59ccf54f0"
+  },
+  {
+   "id": "etios-gd",
+   "file": "etios-gd.json",
+   "version": 1,
+   "sha256": "c2c31491c17a375f591b038980300a1485aa012ec4ed97842126daf562933a57"
+  },
+  {
+   "id": "python-oop",
+   "file": "python-oop.json",
+   "version": 1,
+   "sha256": "72e011758eddf6a57ec43231f3b61bba8d7597c593afd838684146773e1b8d1d"
+  }
+ ]
+}

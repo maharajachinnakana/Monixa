@@ -23,3 +23,6 @@ Brain is switchable: Gemini (free tier) -> OpenRouter (free) -> Groq (free) -> l
 Push to GitHub -> GitHub Actions builds the APK -> download from the Actions tab -> install on the test phone.
 
 See `docs/ARCHITECTURE.md` for the long-term plan and `CHANGELOG.md` for what changed.
+
+## Skill packs (offline teaching)
+Teaching content lives in `packs/*.json` (data only). Regenerate with `python3 tools/content_python.py`, `content_etios.py`, `content_coach.py`, then `python3 tools/make_index.py`. Push to `main` and phones fetch updates via `update skills`.

@@ -5,7 +5,12 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.monixa.app.control.MonixaAccessibilityService
 import com.monixa.app.control.MonixaControl
+import com.monixa.app.coach.EnglishCoach
+import com.monixa.app.knowledge.KnowledgeEngine
+import com.monixa.app.knowledge.PackUpdater
 import com.monixa.app.memory.MemoryStore
+import com.monixa.app.voice.SlangCommands
+import com.monixa.app.voice.SlangStore
 import com.monixa.app.research.ResearchEngine
 import com.monixa.app.teacher.TeacherEngine
 
@@ -14,7 +19,17 @@ import com.monixa.app.teacher.TeacherEngine
  * [saveable] = the answer is a lesson or research result the user may choose to
  * save to memory. MONIXA never saves it by itself.
  */
-data class Reply(val text: String, val mode: String, val saveable: Boolean = false)
+data class Reply(
+    val text: String,
+    val mode: String,
+    val saveable: Boolean = false,
+    /** Shorter text read aloud (no code). null = read [text]. */
+    val spoken: String? = null,
+    /** Listen again automatically after speaking (English practice, quiz). */
+    val autoListen: Boolean = false,
+    /** Read with the English voice and listen in English. */
+    val english: Boolean = false
+)
 
 /**
  * Orchestrator: decides local / online / offline for every question.
@@ -32,6 +47,9 @@ class Orchestrator(context: Context) {
     private val appContext = context.applicationContext
     private val memory = MemoryStore(appContext)
     private val offline = OfflineBrain(appContext, memory)
+    private val slang = SlangStore(appContext)
+    private val knowledge = KnowledgeEngine(appContext)
+    private val coach = EnglishCoach(appContext)
 
     fun isOnline(): Boolean {
         val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -51,6 +69,23 @@ class Orchestrator(context: Context) {
 
         val lower = q.lowercase()
         val online = isOnline() && memory.hasAnyBrainKey()
+
+        // Skill packs + slang commands (work fully offline).
+        if (lower in setOf("update skills", "skills update", "update packs", "skills update pannu")) {
+            return Reply(PackUpdater(appContext).updateNow(), "local")
+        }
+        SlangCommands.handle(q, slang)?.let { return Reply(it, "local") }
+
+        // English speaking practice.
+        practiceReply(q, lower, online)?.let { return it }
+
+        // Learning packs (Python, Etios, ...) stored on the phone.
+        knowledge.handle(q)?.let { k ->
+            return Reply(k.text, "local-skill", saveable = k.saveable, spoken = k.spoken,
+                autoListen = knowledge.isQuizRunning())
+        }
+        // Learn the user's own words (counts only) — after commands, so commands are not counted.
+        slang.observe(q)
 
         // Teacher: online lesson (user can save it afterwards).
         val isTeach = lower.startsWith("teach me") || lower.startsWith("explain") ||
@@ -83,11 +118,44 @@ class Orchestrator(context: Context) {
             if (result != null) return Reply(result, "online-research", saveable = true)
         }
 
-        askCloud(q)?.let { (text, mode) -> return Reply(text, mode) }
+        val glossary = slang.glossary()
+        val chatPrompt = if (glossary.isBlank()) q
+        else "(User's own slang, written by the user: $glossary)\n\n$q"
+        askCloud(chatPrompt)?.let { (text, mode) -> return Reply(text, mode) }
         return Reply(
             OfflineBrain.OFFLINE_FALLBACK + "\n\n[Online brains fail aachu (Gemini/OpenRouter/Groq), offline answer thaan ithu.]",
             "offline"
         )
+    }
+
+    // ---------- English practice ----------
+
+    private fun practiceReply(q: String, lower: String, online: Boolean): Reply? {
+        if (coach.isActive()) {
+            val wantsStop = lower in setOf("stop practice", "stop", "end practice", "exit practice", "practice stop", "mudichidu")
+            if (wantsStop) {
+                val r = coach.stop()
+                return Reply(r.text, "local-coach", spoken = r.spoken, english = true)
+            }
+            if (coach.isFree()) {
+                if (!online) {
+                    coach.stop()
+                    return Reply("Internet poiduchu, free chat nikkuthu. 'english practice' sonna offline scenario start aagum.", "offline", english = false)
+                }
+                val cloud = askCloud(coach.freeChatPrompt(q))
+                if (cloud == null) return Reply("Teacher-kku connect aagala. Marupadi sollunga illa 'stop practice'.", "offline", autoListen = true, english = true)
+                coach.recordTeacher(cloud.first)
+                return Reply(cloud.first, cloud.second + "-coach", spoken = cloud.first, autoListen = true, english = true)
+            }
+            val r = coach.answer(q) ?: return null
+            return Reply(r.text, "local-coach", spoken = r.spoken, autoListen = !r.end, english = true)
+        }
+        val starts = lower.startsWith("english practice") || lower.startsWith("practice english") ||
+            lower.startsWith("speaking practice") || lower.startsWith("english speaking") ||
+            lower.startsWith("start practice") || lower == "english teacher"
+        if (!starts) return null
+        val r = coach.start(lower, online)
+        return Reply(r.text, "local-coach", spoken = r.spoken, autoListen = !r.end, english = true)
     }
 
     // ---------- cloud chain ----------

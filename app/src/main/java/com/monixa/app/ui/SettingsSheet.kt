@@ -40,7 +40,10 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.monixa.app.control.MonixaMode
+import com.monixa.app.knowledge.PackStore
+import com.monixa.app.knowledge.PackUpdater
 import com.monixa.app.memory.MemoryStore
+import com.monixa.app.voice.SlangStore
 
 @Composable
 private fun SectionTitle(text: String) {
@@ -162,6 +165,11 @@ fun SettingsSheet(
     var groq by remember { mutableStateOf(memory.getGroqKey()) }
     var tavily by remember { mutableStateOf(memory.getTavilyKey()) }
     var facts by remember { mutableStateOf(memory.allFacts().toList()) }
+    val slang = remember { SlangStore(context) }
+    var learnOn by remember { mutableStateOf(slang.learningOn()) }
+    var slangTick by remember { mutableStateOf(0) }
+    var packs by remember { mutableStateOf(PackStore(context).teachPacks()) }
+    var updating by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -212,6 +220,90 @@ fun SettingsSheet(
                 Chip("Get free Gemini key", false, onGetGeminiKey, Modifier.weight(1f))
             }
 
+            SectionTitle("Skills on this phone")
+            if (packs.isEmpty()) {
+                Text("No skill packs found.", color = MX.TextFaint, fontSize = 14.sp)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    packs.forEach { p ->
+                        Row(
+                            Modifier.fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(p.title, color = MX.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Text("${p.lessons.size} lessons · v${p.version}", color = MX.TextFaint, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Chip(if (updating) "Checking..." else "Update skills", false, {
+                if (!updating) {
+                    updating = true
+                    val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                    Thread {
+                        val msg = try { PackUpdater(context).updateNow() } catch (e: Exception) { "Update error: ${e.message}" }
+                        handler.post {
+                            updating = false
+                            packs = PackStore(context).teachPacks()
+                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                        }
+                    }.start()
+                }
+            })
+            Text(
+                "Teaching works offline. Updates come from GitHub (Wi-Fi, once a day, or tap above).",
+                color = MX.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)
+            )
+
+            SectionTitle("My slang — stays on this phone")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ToggleRow(
+                    "Learn my slang",
+                    "Counts words you say often (never whole sentences). You approve each word.",
+                    learnOn
+                ) { learnOn = it; slang.setLearning(it) }
+            }
+            val cands = remember(slangTick) { slang.candidates() }
+            val kept = remember(slangTick) { slang.keptWords().toList() }
+            if (cands.isNotEmpty()) {
+                Text("You say these often:", color = MX.TextDim, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    cands.forEach { (w, n) ->
+                        Row(
+                            Modifier.fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("$w  ·  ${n}x", color = MX.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Chip("Keep", true, { slang.keep(w); slangTick++ })
+                            Spacer(Modifier.size(6.dp))
+                            Chip("Ignore", false, { slang.ignore(w); slangTick++ })
+                        }
+                    }
+                }
+            }
+            if (kept.isNotEmpty()) {
+                Text("Your words:", color = MX.TextDim, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    kept.forEach { w ->
+                        Row(
+                            Modifier.fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val meaning = slang.meaningMap()[w]
+                            Text(if (meaning != null) "$w = $meaning" else w, color = MX.TextDim, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Box(Modifier.size(36.dp).clickable { slang.remove(w); slangTick++ }, contentAlignment = Alignment.Center) { CloseIcon(MX.TextDim) }
+                        }
+                    }
+                }
+            }
+            Text(
+                "Say: \"slang machan means friend\", \"say Munnar as moonaar\", \"when i say monica i mean monixa\".",
+                color = MX.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp)
+            )
+            Spacer(Modifier.height(8.dp))
+            Chip("Clear slang data", false, { slang.clearAll(); slangTick++; Toast.makeText(context, "Slang data cleared", Toast.LENGTH_SHORT).show() })
+
             SectionTitle("Memory — only what you approve")
             if (facts.isEmpty()) {
                 Text("Nothing saved yet.", color = MX.TextFaint, fontSize = 14.sp)
@@ -242,7 +334,7 @@ fun SettingsSheet(
             }
 
             Spacer(Modifier.height(24.dp))
-            Text("Monixa 1.4.0", color = MX.TextFaint, fontSize = 12.sp)
+            Text("Monixa 1.5.0", color = MX.TextFaint, fontSize = 12.sp)
         }
     }
 }

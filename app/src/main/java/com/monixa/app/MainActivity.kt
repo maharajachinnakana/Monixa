@@ -74,6 +74,7 @@ import com.monixa.app.ui.StopIcon
 import com.monixa.app.ui.VoiceState
 import com.monixa.app.ui.glass
 import com.monixa.app.voice.VoiceEngine
+import com.monixa.app.knowledge.PackUpdater
 
 /**
  * v1.4 — Apple-style glass minimal UI.
@@ -104,6 +105,10 @@ class MainActivity : ComponentActivity() {
 
     private var afterMicGranted: (() -> Unit)? = null
 
+    // English practice / quiz: after Monixa finishes speaking, listen again by itself.
+    private var autoListenNext = false
+    private var practiceEnglish = false
+
     private val micPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -123,8 +128,16 @@ class MainActivity : ComponentActivity() {
         voice = VoiceEngine(this)
         voice.initTts()
         voice.onSpeakDone = {
-            runOnUiThread { if (voiceState == VoiceState.SPEAKING) voiceState = VoiceState.IDLE }
+            runOnUiThread {
+                if (voiceState == VoiceState.SPEAKING) voiceState = VoiceState.IDLE
+                if (autoListenNext && !control.isOff()) {
+                    autoListenNext = false
+                    startListening()
+                }
+            }
         }
+        // Silent, once a day, Wi-Fi only: fetch better skill packs.
+        Thread { try { PackUpdater(this).autoIfDue() } catch (e: Exception) { } }.start()
         window.statusBarColor = 0xFF05060A.toInt()
         window.navigationBarColor = 0xFF05060A.toInt()
         refreshState()
@@ -201,10 +214,13 @@ class MainActivity : ComponentActivity() {
                 answer = reply.text
                 saveable = reply.saveable
                 online = orchestrator.isOnline()
+                practiceEnglish = reply.english && reply.autoListen
+                autoListenNext = reply.autoListen
                 if (control.canSpeakWhenAsked()) {
                     voiceState = VoiceState.SPEAKING
-                    voice.speak(reply.text.take(500))
+                    voice.speak((reply.spoken ?: reply.text).take(900), forceEnglish = reply.english)
                 } else {
+                    autoListenNext = false
                     voiceState = VoiceState.IDLE
                 }
             }
@@ -221,7 +237,7 @@ class MainActivity : ComponentActivity() {
             voiceState = VoiceState.LISTENING
             micLevel = 0f
             voice.listen(
-                orchestrator.memoryStore().getVoiceLang(),
+                if (practiceEnglish) "en-IN" else orchestrator.memoryStore().getVoiceLang(),
                 onResult = { text ->
                     micLevel = 0f
                     ask(text)
@@ -240,11 +256,13 @@ class MainActivity : ComponentActivity() {
         when (voiceState) {
             VoiceState.IDLE -> startListening()
             VoiceState.LISTENING -> {
+                autoListenNext = false
                 voice.cancelListening()
                 micLevel = 0f
                 voiceState = VoiceState.IDLE
             }
             VoiceState.SPEAKING -> {
+                autoListenNext = false
                 voice.stopSpeaking()
                 voiceState = VoiceState.IDLE
             }

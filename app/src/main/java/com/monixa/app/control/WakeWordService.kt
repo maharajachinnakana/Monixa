@@ -14,9 +14,9 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
+import com.monixa.app.voice.SlangStore
+import com.monixa.app.voice.VoiceEngine
 import com.monixa.app.brain.Orchestrator
-import java.util.Locale
 
 /**
  * "Hey Monixa" background listening — v0.8 MVP.
@@ -29,8 +29,10 @@ import java.util.Locale
  */
 class WakeWordService : Service() {
     private var recognizer: SpeechRecognizer? = null
-    private var tts: TextToSpeech? = null
+    private var voice: VoiceEngine? = null
+    private val slang by lazy { SlangStore(this) }
     private val handler = Handler(Looper.getMainLooper())
+    private val resumeRunnable = Runnable { startListening() }
     private var waitingForCommand = false
     private var stopped = false
 
@@ -57,20 +59,10 @@ class WakeWordService : Service() {
             return
         }
         running = true
-        tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                val result = tts?.setLanguage(Locale("ta", "IN"))
-                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    tts?.language = Locale("en", "IN")
-                }
-                val female = tts?.voices?.firstOrNull { v ->
-                    v.locale.language == "ta" && v.name.contains("female", ignoreCase = true) && !v.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
-                } ?: tts?.voices?.filter { it.locale.language == "ta" && !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
-                    ?.maxByOrNull { it.quality }
-                if (female != null) tts?.voice = female
-                tts?.setSpeechRate(0.95f)
-                tts?.setPitch(1.1f)
-            }
+        voice = VoiceEngine(this).also { v ->
+            // Listen again only when the voice has really finished (no guessing by text length).
+            v.onSpeakDone = { handler.post { handler.removeCallbacks(resumeRunnable); startListening() } }
+            v.initTts()
         }
         startListening()
     }
@@ -94,6 +86,10 @@ class WakeWordService : Service() {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, com.monixa.app.memory.MemoryStore(this@WakeWordService).getVoiceLang())
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            if (Build.VERSION.SDK_INT >= 33) {
+                val bias = slang.biasWords()
+                if (bias.isNotEmpty()) putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(bias))
+            }
         }
         recognizer?.setRecognitionListener(object : RecognitionListener {
             override fun onResults(results: Bundle?) {
@@ -163,10 +159,12 @@ class WakeWordService : Service() {
     }
 
     private fun speakThenListen(text: String) {
-        tts?.speak(com.monixa.app.voice.TanglishToTamil.convert(text), TextToSpeech.QUEUE_FLUSH, null, "monixa-wake")
-        // Rough wait for speech to finish before listening again (avoids hearing itself).
-        val waitMs = (text.length * 70L).coerceIn(1500L, 12000L)
-        handler.postDelayed({ startListening() }, waitMs)
+        val v = voice
+        if (v == null) { handler.postDelayed({ startListening() }, 1500); return }
+        v.speak(text)
+        // Safety net: if the voice never reports back, listen again after 20s.
+        handler.removeCallbacks(resumeRunnable)
+        handler.postDelayed(resumeRunnable, 25000)
     }
 
     override fun onDestroy() {
@@ -174,7 +172,7 @@ class WakeWordService : Service() {
         stopped = true
         handler.removeCallbacksAndMessages(null)
         recognizer?.destroy()
-        tts?.shutdown()
+        voice?.destroy()
         super.onDestroy()
     }
 

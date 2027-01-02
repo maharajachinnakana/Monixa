@@ -1,0 +1,453 @@
+{
+ "type": "coach",
+ "id": "english-coach",
+ "version": 1,
+ "scenarios": [
+  {
+   "id": "introduce-yourself",
+   "title": "Introduce yourself",
+   "intro": "Let's practise a first meeting. Speak in full sentences.",
+   "turns": [
+    {
+     "teacher": "Hello! Nice to meet you. What is your name?",
+     "expect": [
+      "my name",
+      "i am",
+      "i'm",
+      "this is"
+     ],
+     "model": "My name is Maharaja.",
+     "tip": "Start with 'My name is ...' or 'I am ...'."
+    },
+    {
+     "teacher": "Where do you live?",
+     "expect": [
+      "live",
+      "from",
+      "munnar",
+      "kerala"
+     ],
+     "model": "I live in Munnar, Kerala.",
+     "tip": "Use 'live in' for a place. Not 'live at' a town."
+    },
+    {
+     "teacher": "What do you do for work?",
+     "expect": [
+      "work",
+      "business",
+      "run",
+      "i am a",
+      "i'm a",
+      "manage"
+     ],
+     "model": "I run a tourism business.",
+     "tip": "'I run a business' or 'I work as a ...'."
+    },
+    {
+     "teacher": "What do you like to do in your free time?",
+     "expect": [
+      "like",
+      "love",
+      "enjoy",
+      "play",
+      "watch",
+      "read",
+      "listen"
+     ],
+     "model": "I enjoy listening to music and learning new things.",
+     "tip": "After 'enjoy' use the -ing form: enjoy listening."
+    }
+   ]
+  },
+  {
+   "id": "hotel-booking",
+   "title": "Guest calls to book a room",
+   "intro": "You are at the hotel desk. A guest calls. Be polite and clear.",
+   "turns": [
+    {
+     "teacher": "Hello, I would like to book a room for two nights. Do you have any rooms available?",
+     "expect": [
+      "yes",
+      "sure",
+      "available",
+      "we have",
+      "of course"
+     ],
+     "model": "Yes, we have rooms available. May I know your dates?",
+     "tip": "Polite: 'May I know ...?' or 'Could you tell me ...?'."
+    },
+    {
+     "teacher": "I need the room from Friday to Sunday. How much is it per night?",
+     "expect": [
+      "rupees",
+      "rs",
+      "per night",
+      "night",
+      "price",
+      "cost"
+     ],
+     "model": "It is three thousand rupees per night.",
+     "tip": "Say prices clearly: 'three thousand rupees per night'."
+    },
+    {
+     "teacher": "Does the room have a mountain view?",
+     "expect": [
+      "view",
+      "yes",
+      "mountain",
+      "balcony",
+      "window"
+     ],
+     "model": "Yes, the room has a beautiful mountain view.",
+     "tip": "'has' for one room, 'have' for many rooms."
+    },
+    {
+     "teacher": "Great. Can I pay when I arrive?",
+     "expect": [
+      "pay",
+      "arrival",
+      "arrive",
+      "advance",
+      "deposit",
+      "yes"
+     ],
+     "model": "Yes, you can pay at check-in. We only need a small advance to confirm.",
+     "tip": "'at check-in' = when the guest arrives."
+    }
+   ]
+  },
+  {
+   "id": "restaurant",
+   "title": "At a restaurant",
+   "intro": "You are ordering food. The teacher is the waiter.",
+   "turns": [
+    {
+     "teacher": "Good evening! Are you ready to order?",
+     "expect": [
+      "yes",
+      "ready",
+      "i would like",
+      "i'd like",
+      "can i have",
+      "please"
+     ],
+     "model": "Yes, I would like a masala dosa, please.",
+     "tip": "'I would like' is more polite than 'I want'."
+    },
+    {
+     "teacher": "Would you like something to drink?",
+     "expect": [
+      "water",
+      "tea",
+      "coffee",
+      "juice",
+      "drink",
+      "no",
+      "please"
+     ],
+     "model": "I would like a cup of tea, please.",
+     "tip": "'a cup of tea', 'a glass of water'."
+    },
+    {
+     "teacher": "Is the food spicy enough for you?",
+     "expect": [
+      "spicy",
+      "good",
+      "little",
+      "not",
+      "fine",
+      "perfect"
+     ],
+     "model": "It is perfect, thank you. Maybe a little less spicy next time.",
+     "tip": "'a little' = some. 'a few' is for countable things."
+    },
+    {
+     "teacher": "Here is your bill.",
+     "expect": [
+      "thank",
+      "bill",
+      "card",
+      "cash",
+      "pay",
+      "upi"
+     ],
+     "model": "Thank you. Can I pay by UPI?",
+     "tip": "'pay by card', 'pay in cash'."
+    }
+   ]
+  },
+  {
+   "id": "directions",
+   "title": "Asking and giving directions",
+   "intro": "A tourist asks for directions. Help in simple English.",
+   "turns": [
+    {
+     "teacher": "Excuse me, how do I get to the bus stand?",
+     "expect": [
+      "straight",
+      "turn",
+      "left",
+      "right",
+      "walk",
+      "go"
+     ],
+     "model": "Go straight, then turn left at the signal.",
+     "tip": "Directions: go straight, turn left/right, it is on your left."
+    },
+    {
+     "teacher": "How far is it from here?",
+     "expect": [
+      "minute",
+      "km",
+      "kilometre",
+      "kilometer",
+      "far",
+      "near",
+      "meter"
+     ],
+     "model": "It is about five minutes on foot.",
+     "tip": "'on foot' = walking. 'by bus' / 'by auto'."
+    },
+    {
+     "teacher": "Is there an ATM near the bus stand?",
+     "expect": [
+      "yes",
+      "no",
+      "near",
+      "opposite",
+      "next",
+      "beside",
+      "atm"
+     ],
+     "model": "Yes, there is an ATM next to the bus stand.",
+     "tip": "'next to', 'opposite', 'behind', 'in front of'."
+    },
+    {
+     "teacher": "Thank you so much for your help!",
+     "expect": [
+      "welcome",
+      "no problem",
+      "pleasure",
+      "anytime",
+      "happy"
+     ],
+     "model": "You are welcome! Have a nice day.",
+     "tip": "Reply to thanks: 'You're welcome' / 'No problem'."
+    }
+   ]
+  },
+  {
+   "id": "phone-call",
+   "title": "A business phone call",
+   "intro": "A customer calls your office. Practise a professional call.",
+   "turns": [
+    {
+     "teacher": "Hello, is this Escape Tourisms?",
+     "expect": [
+      "yes",
+      "speaking",
+      "this is",
+      "how can i help",
+      "help"
+     ],
+     "model": "Yes, this is Escape Tourisms. How can I help you?",
+     "tip": "Answer calls: 'Hello, this is ... How can I help you?'."
+    },
+    {
+     "teacher": "I want to know about your Munnar tour packages.",
+     "expect": [
+      "package",
+      "tour",
+      "days",
+      "send",
+      "details",
+      "we have",
+      "offer"
+     ],
+     "model": "Sure. We have two-day and three-day packages. I can send you the details.",
+     "tip": "'I can send you the details' is a helpful offer."
+    },
+    {
+     "teacher": "Please send the details on WhatsApp.",
+     "expect": [
+      "whatsapp",
+      "send",
+      "sure",
+      "number",
+      "will",
+      "ok"
+     ],
+     "model": "Sure, I will send them on WhatsApp right now.",
+     "tip": "'I will ...' for a promise made now."
+    },
+    {
+     "teacher": "Thank you. I will call you back.",
+     "expect": [
+      "welcome",
+      "thank",
+      "bye",
+      "sure",
+      "call",
+      "waiting"
+     ],
+     "model": "You are welcome. I will wait for your call. Goodbye!",
+     "tip": "End calls politely: 'Thank you for calling.'"
+    }
+   ]
+  },
+  {
+   "id": "daily-talk",
+   "title": "Daily life small talk",
+   "intro": "Friendly chat with a friend. Short natural answers.",
+   "turns": [
+    {
+     "teacher": "Hi! How are you today?",
+     "expect": [
+      "fine",
+      "good",
+      "great",
+      "well",
+      "okay",
+      "tired",
+      "busy"
+     ],
+     "model": "I am fine, thank you. And you?",
+     "tip": "Answer and ask back: 'And you?'."
+    },
+    {
+     "teacher": "What did you do yesterday?",
+     "expect": [
+      "yesterday",
+      "i went",
+      "i was",
+      "i did",
+      "i worked",
+      "i met",
+      "i watched"
+     ],
+     "model": "Yesterday I worked in the morning and watched a movie at night.",
+     "tip": "Past tense: went, worked, watched, met."
+    },
+    {
+     "teacher": "What are you going to do this weekend?",
+     "expect": [
+      "going to",
+      "will",
+      "weekend",
+      "plan"
+     ],
+     "model": "I am going to visit my family this weekend.",
+     "tip": "Plans: 'I am going to + verb'."
+    },
+    {
+     "teacher": "That sounds nice. Have a good day!",
+     "expect": [
+      "thank",
+      "you too",
+      "bye",
+      "same"
+     ],
+     "model": "Thank you, you too!",
+     "tip": "'You too' = same to you."
+    }
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "pattern": "\\bi am \\w+ing\\b.*\\bsince\\b",
+   "fix": "I have been ...ing for/since ...",
+   "why": "Use present perfect continuous with 'since'"
+  },
+  {
+   "pattern": "\\bi am having (a|an) (car|bike|house|phone|business)\\b",
+   "fix": "I have a ...",
+   "why": "'have' for ownership is not used in continuous form"
+  },
+  {
+   "pattern": "\\bmy name is (\\w+) only\\b",
+   "fix": "My name is ...",
+   "why": "'only' is not needed in English here"
+  },
+  {
+   "pattern": "\\bi am knowing\\b",
+   "fix": "I know",
+   "why": "'know' is not used in the -ing form"
+  },
+  {
+   "pattern": "\\b(he|she|it) (don't|have|are|do)\\b(?! not)",
+   "fix": "he/she/it + doesn't / has / is / does",
+   "why": "Third person singular"
+  },
+  {
+   "pattern": "\\bi (is|has been is)\\b",
+   "fix": "I am",
+   "why": "'I' goes with 'am'"
+  },
+  {
+   "pattern": "\\b(yesterday|last (night|week|month|year))\\b.*\\b(i|we|they|he|she) (go|come|eat|see|do|have|buy|meet)\\b",
+   "fix": "Use past tense: went, came, ate, saw, did, had, bought, met",
+   "why": "Time word shows past"
+  },
+  {
+   "pattern": "\\bmore better\\b",
+   "fix": "better",
+   "why": "'better' already means more good"
+  },
+  {
+   "pattern": "\\bvery much (good|nice|beautiful)\\b",
+   "fix": "very good / really nice",
+   "why": "Use 'very' before adjectives, not 'very much'"
+  },
+  {
+   "pattern": "\\bdiscuss about\\b",
+   "fix": "discuss",
+   "why": "'discuss' needs no 'about'"
+  },
+  {
+   "pattern": "\\bcome (to )?back again\\b",
+   "fix": "come back",
+   "why": "'back' and 'again' repeat each other"
+  },
+  {
+   "pattern": "^\\s*myself\\b",
+   "fix": "I ...",
+   "why": "Use 'I' as the subject, not 'myself'"
+  },
+  {
+   "pattern": "\\bprepone\\b",
+   "fix": "bring forward / move earlier",
+   "why": "'prepone' is mostly Indian English"
+  },
+  {
+   "pattern": "\\bi want to (\\w+) you (my|your) (phone|number)\\b",
+   "fix": "I want to give you my number",
+   "why": "Use 'give' for handing over a number"
+  },
+  {
+   "pattern": "\\bone (\\w+) of mine\\b",
+   "fix": "a friend of mine",
+   "why": "Use 'a', not 'one', for an unspecified friend"
+  },
+  {
+   "pattern": "\\bi am agree\\b",
+   "fix": "I agree",
+   "why": "'agree' is a verb; no 'am'"
+  },
+  {
+   "pattern": "\\benjoy to (\\w+)\\b",
+   "fix": "enjoy + verb-ing",
+   "why": "After enjoy use -ing (enjoy listening)"
+  },
+  {
+   "pattern": "\\bwhat is your good name\\b",
+   "fix": "What is your name?",
+   "why": "'good name' is not used in English"
+  },
+  {
+   "pattern": "\\bi have (\\d+) years\\b",
+   "fix": "I am ... years old",
+   "why": "Age uses 'I am X years old'"
+  }
+ ]
+}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0
+- Voice: two voices (Tamil for Tamil text, Indian English for English) so English no longer sounds like Tamil reading; `LangSplit` chains them. Listening resumes when speech really ends.
+- Slang: pronunciation map, speech-recognition fixes, your own slang meanings, optional "learn my slang" (word counts only, you approve each word, clear any time). Voice commands: `say X as Y`, `when i say X i mean Y`, `slang X means Y`, `my slang`.
+- Offline skills: knowledge packs stored on the phone (`packs/*.json`, copied into the APK). Python OOP (16 lessons, every code sample executed), Toyota Etios GD (17 lessons, numbers only from Toyota Bharat spec + 1ND-TV reference, others say "check manual"). Commands: `teach me python`, `next`, `repeat`, `quiz me`, `lessons`, `my progress`.
+- English speaking practice: 6 offline scenarios + 19 mistake rules, hands-free loop; online free conversation with the cloud brain. `english practice`, `stop practice`.
+- Pack updates: `update skills` or Settings, once a day on Wi-Fi; sha256 + validation + atomic replace.
+- Not yet verified on a device: build status comes from GitHub Actions.
+
+
 ## 1.4.0
 UI
 - New glass-minimal home screen (bars animation, input pill, answer card). Old menu card removed.

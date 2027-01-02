@@ -1,0 +1,623 @@
+{
+ "type": "teach",
+ "id": "python-oop",
+ "title": "Python — OOP",
+ "topic": "python",
+ "version": 1,
+ "lessons": [
+  {
+   "id": "recap",
+   "title": "Python basics recap",
+   "keywords": [
+    "basics",
+    "variable",
+    "loop",
+    "function",
+    "if",
+    "list",
+    "dict"
+   ],
+   "body": "OOP-ku munnadi basics oru quick recap.\n\nVariable = oru peru vechu oru value-a store pannuradhu. Python-la type-a neenga ezhuthanum-nu avasiyam illa.\n\n```python\nname = \"Ravi\"\nage = 25\nmarks = [80, 90, 75]\nstudent = {\"name\": \"Ravi\", \"age\": 25}\n```\n\nDecision (if) and loop (for):\n\n```python\nfor m in marks:\n    if m >= 80:\n        print(m, \"good\")\n    else:\n        print(m, \"try more\")\n```\n\nFunction = oru velai-a oru peru kuduthu marupadi use panna:\n\n```python\ndef average(numbers):\n    return sum(numbers) / len(numbers)\n\nprint(average(marks))\n```\n\nIndentation (4 spaces) Python-la romba mukkiyam — adhu thaan block-a theriyaporan.\n\nOOP-la idhe function-um variable-um serndhu oru \"object\" aagum. Adhu adutha lessons-la.",
+   "quiz": [
+    {
+     "q": "Python-la block-a (if, for, def) eppadi kaatturom?",
+     "options": [
+      "Indentation (spaces)",
+      "Curly braces { }",
+      "begin / end words",
+      "Semicolons"
+     ],
+     "answer": 0,
+     "why": "Python indentation-a use pannum. Usually 4 spaces."
+    },
+    {
+     "q": "marks = [80, 90, 75] — idhu enna type?",
+     "options": [
+      "list",
+      "dict",
+      "tuple",
+      "string"
+     ],
+     "answer": 0,
+     "why": "Square brackets [ ] = list."
+    }
+   ]
+  },
+  {
+   "id": "class-object",
+   "title": "Class and object",
+   "keywords": [
+    "class",
+    "object",
+    "instance",
+    "blueprint",
+    "oops",
+    "oop"
+   ],
+   "body": "Class = oru blueprint (plan). Object = adha vechu senja unmaiyana porul (instance).\n\nExample: \"Car\" oru class. Un Etios, en Swift — rendum Car class-oda objects.\n\n```python\nclass Car:\n    pass\n\netios = Car()\nswift = Car()\nprint(type(etios))\nprint(etios is swift)\n```\n\n`Car()` nu ezhudhina oru pudhu object uruvagum. Rendu objects thaniththaniya irukkum (`etios is swift` False).\n\nIppo class-kku data (attributes) and velai (methods) kudukkalam — adhu next lessons-la.\n\nRemember: class peru Capital letter-la thodangum (Car, BankAccount) — idhu Python convention (PEP 8).",
+   "quiz": [
+    {
+     "q": "Class-um object-um: entha statement correct?",
+     "options": [
+      "Class = blueprint, object = adhan instance",
+      "Object = blueprint, class = instance",
+      "Rendum ore thing",
+      "Class function-oda innoru peru"
+     ],
+     "answer": 0,
+     "why": "Class blueprint; object adhoda real copy."
+    },
+    {
+     "q": "Car() nu ezhudhinaal enna aagum?",
+     "options": [
+      "Car class-oda pudhu object uruvagum",
+      "Car class delete aagum",
+      "Error varum",
+      "Car function call aagum"
+     ],
+     "answer": 0,
+     "why": "Class peru-a call panna pudhu instance varum."
+    }
+   ]
+  },
+  {
+   "id": "init-self",
+   "title": "__init__ and self",
+   "keywords": [
+    "__init__",
+    "self",
+    "constructor",
+    "init",
+    "attribute"
+   ],
+   "body": "`__init__` = object uruvaagum pothu thaanaga odura special method (constructor). Adhula object-oda starting data-va set pannalam.\n\n`self` = \"intha object thaan\". Method-kku first parameter-a self irukkanum; Python thaanaga anuppum.\n\n```python\nclass Car:\n    def __init__(self, model, fuel):\n        self.model = model\n        self.fuel = fuel\n\n    def info(self):\n        return self.model + \" runs on \" + self.fuel\n\netios = Car(\"Etios GD\", \"diesel\")\nprint(etios.info())\nprint(etios.model)\n```\n\n`self.model = model` nu ezhudhina, andha object-kku \"model\" nu oru attribute set aagum. Vera object-kku vera value irukkum.\n\nCommon mistake: `self` marandhuttu `model = model` nu ezhudhuradhu — adhu object-la save aagaathu.",
+   "quiz": [
+    {
+     "q": "__init__ eppo run aagum?",
+     "options": [
+      "Object create aagum pothu thaanaga",
+      "Program mudiyum pothu",
+      "Method-a call panna",
+      "Import panna"
+     ],
+     "answer": 0,
+     "why": "Car(...) nu create pannum pothu."
+    },
+    {
+     "q": "self enna kudukkum?",
+     "options": [
+      "Current object-a",
+      "Class peru-a",
+      "Parent class-a",
+      "Python module-a"
+     ],
+     "answer": 0,
+     "why": "self = intha specific object."
+    },
+    {
+     "q": "self.model = model — idhu enna pannum?",
+     "options": [
+      "Object-kku model attribute save pannum",
+      "Class-a delete pannum",
+      "Print pannum",
+      "Loop start pannum"
+     ],
+     "answer": 0,
+     "why": "Object-oda data-va store pannum."
+    }
+   ]
+  },
+  {
+   "id": "attributes",
+   "title": "Instance vs class attributes",
+   "keywords": [
+    "instance attribute",
+    "class attribute",
+    "shared",
+    "counter"
+   ],
+   "body": "Instance attribute = ovvoru object-kkum thaniya (self.x). Class attribute = ella objects-kkum common (class level).\n\n```python\nclass Car:\n    wheels = 4              # class attribute, ellaarukkum same\n    count = 0\n\n    def __init__(self, model):\n        self.model = model  # instance attribute\n        Car.count += 1\n\na = Car(\"Etios\")\nb = Car(\"Swift\")\nprint(a.wheels, b.wheels)\nprint(Car.count)\n```\n\n`Car.count` ellaa objects-um share pannum, adhanaala 2 nu varum.\n\nWarning: mutable class attribute (list) share aagum — bug-ku kaaranam.\n\n```python\nclass Bad:\n    items = []\n    def add(self, x):\n        self.items.append(x)\n\np = Bad(); r = Bad()\np.add(1)\nprint(r.items)\n```\n\nr.items-layum [1] varum, because list class-level. Fix: `self.items = []` in `__init__`.",
+   "quiz": [
+    {
+     "q": "Class attribute enna?",
+     "options": [
+      "Ella objects-um share pannum data",
+      "Oru object-kku mattum",
+      "Method peru",
+      "Private data"
+     ],
+     "answer": 0,
+     "why": "Class level-la define aagum, ellaarum share."
+    },
+    {
+     "q": "Mutable class attribute (list) epdi bug-a aagum?",
+     "options": [
+      "Ella objects-um ore list-a share pannum",
+      "Python allow pannaadhu",
+      "List empty-aa aagum",
+      "Speed kuraiyum"
+     ],
+     "answer": 0,
+     "why": "Fix: self.items = [] __init__-la."
+    }
+   ]
+  },
+  {
+   "id": "methods",
+   "title": "Methods: instance, classmethod, staticmethod",
+   "keywords": [
+    "method",
+    "classmethod",
+    "staticmethod",
+    "cls",
+    "decorator"
+   ],
+   "body": "Moonu vidhamaana methods:\n\n1. Instance method — `self` edukkum, object data-va use pannum.\n2. `@classmethod` — `cls` edukkum, class-kku velai (alternate constructor-kku nalladhu).\n3. `@staticmethod` — self / cls venaam; class-kulla irukkura normal function.\n\n```python\nclass Temp:\n    def __init__(self, celsius):\n        self.celsius = celsius\n\n    def to_f(self):                     # instance\n        return self.celsius * 9 / 5 + 32\n\n    @classmethod\n    def from_f(cls, f):                 # class\n        return cls((f - 32) * 5 / 9)\n\n    @staticmethod\n    def is_valid(c):                    # static\n        return c >= -273.15\n\nt = Temp.from_f(212)\nprint(t.celsius, t.to_f(), Temp.is_valid(-300))\n```\n\nRule of thumb: object data venum -> instance; class-a build panna -> classmethod; related helper -> staticmethod.",
+   "quiz": [
+    {
+     "q": "Alternate constructor (from_f) kku entha method type?",
+     "options": [
+      "@classmethod",
+      "@staticmethod",
+      "normal instance method",
+      "property"
+     ],
+     "answer": 0,
+     "why": "cls use panni pudhu object return pannum."
+    },
+    {
+     "q": "@staticmethod-la first parameter enna?",
+     "options": [
+      "Onnum fixed illa (self/cls illa)",
+      "self",
+      "cls",
+      "object"
+     ],
+     "answer": 0,
+     "why": "Static method-kku automatic parameter illa."
+    }
+   ]
+  },
+  {
+   "id": "encapsulation",
+   "title": "Encapsulation and property",
+   "keywords": [
+    "encapsulation",
+    "private",
+    "property",
+    "getter",
+    "setter",
+    "underscore",
+    "_"
+   ],
+   "body": "Encapsulation = data-va paadhugaappa vechukkuradhu; velila irundhu thappa maathaama iruka.\n\nPython-la strict private illa; convention:\n- `_x` = \"internal, thodaadheenga\"\n- `__x` = name mangling (`_Class__x` aagum) — accident-a override aagaama\n\n`@property` = method-a attribute maari use panna, validation-oda.\n\n```python\nclass Account:\n    def __init__(self, balance):\n        self._balance = 0\n        self.balance = balance       # setter-a call pannum\n\n    @property\n    def balance(self):\n        return self._balance\n\n    @balance.setter\n    def balance(self, value):\n        if value < 0:\n            raise ValueError(\"balance negative aagaadhu\")\n        self._balance = value\n\na = Account(500)\na.balance = 800\nprint(a.balance)\ntry:\n    a.balance = -5\nexcept ValueError as e:\n    print(\"error:\", e)\n```\n\nBenefit: later rules maathanumna, `a.balance` usage maathaama class-kulla maathalam.",
+   "quiz": [
+    {
+     "q": "Python-la _x (single underscore) enna artham?",
+     "options": [
+      "Internal use convention",
+      "Strict private",
+      "Constant",
+      "Deleted"
+     ],
+     "answer": 0,
+     "why": "Python strict private illa; idhu oru convention."
+    },
+    {
+     "q": "@property yen use pannuvom?",
+     "options": [
+      "Attribute maari access, validation-oda",
+      "Speed-a increase panna",
+      "Class-a delete panna",
+      "Import-kaaga"
+     ],
+     "answer": 0,
+     "why": "Getter/setter-a clean-a use panna."
+    },
+    {
+     "q": "Negative balance set panna try panna enna aagum (example)?",
+     "options": [
+      "ValueError raise aagum",
+      "Silent-a accept aagum",
+      "Program close aagum",
+      "0 aagum"
+     ],
+     "answer": 0,
+     "why": "Setter-la raise ValueError irukku."
+    }
+   ]
+  },
+  {
+   "id": "inheritance",
+   "title": "Inheritance",
+   "keywords": [
+    "inheritance",
+    "parent",
+    "child",
+    "subclass",
+    "extends",
+    "is-a"
+   ],
+   "body": "Inheritance = child class, parent class-oda features-a free-a edukkum. \"IS-A\" relation: Diesel car IS-A Car.\n\n```python\nclass Vehicle:\n    def __init__(self, name):\n        self.name = name\n\n    def start(self):\n        return self.name + \" started\"\n\nclass Car(Vehicle):\n    def honk(self):\n        return self.name + \" says beep\"\n\nc = Car(\"Etios\")\nprint(c.start())\nprint(c.honk())\nprint(isinstance(c, Vehicle), issubclass(Car, Vehicle))\n```\n\n`class Car(Vehicle)` — brackets-la parent peru. Car-la start() ezhudhalana-um parent-la irundhu varum.\n\nUse inheritance \"IS-A\" relation irukkum pothu mattum. Illana composition (lesson 11) better.",
+   "quiz": [
+    {
+     "q": "class Car(Vehicle) — Vehicle enna?",
+     "options": [
+      "Parent (base) class",
+      "Child class",
+      "Module",
+      "Method"
+     ],
+     "answer": 0,
+     "why": "Brackets-la irukkuradhu parent."
+    },
+    {
+     "q": "Inheritance eppo use pannanum?",
+     "options": [
+      "IS-A relation irukkum pothu",
+      "Ellaa time-um",
+      "HAS-A relation-ku",
+      "Speed-kaaga"
+     ],
+     "answer": 0,
+     "why": "Car IS-A Vehicle. Engine is NOT a Car, adhu composition."
+    }
+   ]
+  },
+  {
+   "id": "super-override",
+   "title": "Method overriding and super()",
+   "keywords": [
+    "override",
+    "super",
+    "overriding",
+    "parent method"
+   ],
+   "body": "Overriding = child class, parent-oda method-a thaniya maathi ezhudhuradhu. `super()` = parent version-a kooda use panna.\n\n```python\nclass Vehicle:\n    def __init__(self, name):\n        self.name = name\n\n    def describe(self):\n        return \"Vehicle: \" + self.name\n\nclass Car(Vehicle):\n    def __init__(self, name, doors):\n        super().__init__(name)      # parent setup\n        self.doors = doors\n\n    def describe(self):\n        base = super().describe()\n        return base + \", doors=\" + str(self.doors)\n\nprint(Car(\"Etios\", 4).describe())\n```\n\n`super().__init__(name)` marandha, parent set panna attributes missing aagum — common bug.\n\nOrder: child-la `__init__` override panna parent `__init__`-a super() vazhiya call pannunga.",
+   "quiz": [
+    {
+     "q": "super().__init__(name) yen?",
+     "options": [
+      "Parent-oda setup-a run panna",
+      "Child-a delete panna",
+      "Method rename panna",
+      "Error ignore panna"
+     ],
+     "answer": 0,
+     "why": "Parent attributes set aaga."
+    },
+    {
+     "q": "Overriding na enna?",
+     "options": [
+      "Child-la same method peru-la vera logic",
+      "Method delete",
+      "Class rename",
+      "New module"
+     ],
+     "answer": 0,
+     "why": "Child version parent version-a replace pannum (indha object-kku)."
+    }
+   ]
+  },
+  {
+   "id": "polymorphism",
+   "title": "Polymorphism and duck typing",
+   "keywords": [
+    "polymorphism",
+    "duck typing",
+    "same method",
+    "different"
+   ],
+   "body": "Polymorphism = same method peru, vera vera class-la vera vera velai.\n\n```python\nclass Dog:\n    def speak(self):\n        return \"Woof\"\n\nclass Cat:\n    def speak(self):\n        return \"Meow\"\n\nclass Robot:\n    def speak(self):\n        return \"Beep\"\n\nfor thing in [Dog(), Cat(), Robot()]:\n    print(thing.speak())\n```\n\nRendu classes-kum common parent venaam. \"Duck typing\": nadakkuradhu, quack pannuradhu = duck. Python `speak()` irukkaa nu mattum paakkum, type paakkaadhu.\n\nBenefit: ovvoru type-kkum `if` ezhudha venaam — pudhu class serthaalum existing loop work aagum.",
+   "quiz": [
+    {
+     "q": "Duck typing na enna?",
+     "options": [
+      "Method irundha podhum, type-a paakka maatom",
+      "Duck-a import panradhu",
+      "Type check force panradhu",
+      "Private method"
+     ],
+     "answer": 0,
+     "why": "Object-ku speak() irukkaa nu mattum paakkum."
+    },
+    {
+     "q": "Polymorphism benefit?",
+     "options": [
+      "Pudhu class serthaalum same code work aagum",
+      "Program slow aagum",
+      "Class count kuraiyum",
+      "Inheritance kattaayam"
+     ],
+     "answer": 0,
+     "why": "Caller code maaradhu."
+    }
+   ]
+  },
+  {
+   "id": "dunder",
+   "title": "Special (dunder) methods",
+   "keywords": [
+    "dunder",
+    "__str__",
+    "__repr__",
+    "__eq__",
+    "__len__",
+    "__add__",
+    "magic method"
+   ],
+   "body": "`__xxx__` methods = \"dunder\" (double underscore). Python-oda built-in operations-a unga class-kku kathu kudukkum.\n\n```python\nclass Money:\n    def __init__(self, amount):\n        self.amount = amount\n\n    def __str__(self):\n        return \"Rs \" + str(self.amount)\n\n    def __repr__(self):\n        return \"Money(\" + repr(self.amount) + \")\"\n\n    def __eq__(self, other):\n        return isinstance(other, Money) and self.amount == other.amount\n\n    def __add__(self, other):\n        return Money(self.amount + other.amount)\n\n    def __lt__(self, other):\n        return self.amount < other.amount\n\na, b = Money(50), Money(70)\nprint(a + b)\nprint(a == Money(50), a < b)\nprint([a, b])\nprint(sorted([b, a]))\n```\n\n`__str__` = user-kaaga print; `__repr__` = developer-kaaga (debug). `__eq__` define pannina `==` work aagum; `__lt__` irundha sorted() work aagum.",
+   "quiz": [
+    {
+     "q": "print(obj) entha method-a use pannum?",
+     "options": [
+      "__str__",
+      "__init__",
+      "__del__",
+      "__add__"
+     ],
+     "answer": 0,
+     "why": "__str__ illana __repr__-a fall back pannum."
+    },
+    {
+     "q": "a + b work aaga entha method venum?",
+     "options": [
+      "__add__",
+      "__plus__",
+      "__sum__",
+      "__append__"
+     ],
+     "answer": 0,
+     "why": "Operator + = __add__."
+    },
+    {
+     "q": "sorted() objects-a order panna entha method venum (minimum)?",
+     "options": [
+      "__lt__",
+      "__str__",
+      "__init__",
+      "__len__"
+     ],
+     "answer": 0,
+     "why": "Sorting less-than comparison use pannum."
+    }
+   ]
+  },
+  {
+   "id": "composition",
+   "title": "Composition (HAS-A)",
+   "keywords": [
+    "composition",
+    "has-a",
+    "aggregation",
+    "engine",
+    "delegation"
+   ],
+   "body": "Composition = oru object-kulla innoru object-a vechukkuradhu. \"HAS-A\": Car HAS-A Engine.\n\n```python\nclass Engine:\n    def __init__(self, cc):\n        self.cc = cc\n        self.running = False\n\n    def start(self):\n        self.running = True\n        return \"engine \" + str(self.cc) + \"cc started\"\n\nclass Car:\n    def __init__(self, model, engine):\n        self.model = model\n        self.engine = engine          # HAS-A\n\n    def start(self):\n        return self.model + \": \" + self.engine.start()\n\nprint(Car(\"Etios GD\", Engine(1364)).start())\n```\n\nRule: \"Favour composition over inheritance\". Inheritance tight coupling; composition flexible — engine-a maathi pudhusa vechalam.\n\nCar IS-A Engine nu sonna thappu — adhu inheritance-kku illa.",
+   "quiz": [
+    {
+     "q": "Car ↔ Engine relation?",
+     "options": [
+      "HAS-A (composition)",
+      "IS-A (inheritance)",
+      "No relation",
+      "Static"
+     ],
+     "answer": 0,
+     "why": "Car-kku engine irukku."
+    },
+    {
+     "q": "'Favour composition over inheritance' yen?",
+     "options": [
+      "Flexible, loose coupling",
+      "Speed-a",
+      "Short code",
+      "Python rule"
+     ],
+     "answer": 0,
+     "why": "Parts-a easy-a maathalam."
+    }
+   ]
+  },
+  {
+   "id": "abstract",
+   "title": "Abstract classes (abc)",
+   "keywords": [
+    "abstract",
+    "abc",
+    "abstractmethod",
+    "interface"
+   ],
+   "body": "Abstract class = \"idhu template mattum; neenga directly object pannaadheenga; child-la ithu kandippa ezhudhanum\".\n\n```python\nfrom abc import ABC, abstractmethod\n\nclass Shape(ABC):\n    @abstractmethod\n    def area(self):\n        ...\n\nclass Square(Shape):\n    def __init__(self, s):\n        self.s = s\n    def area(self):\n        return self.s * self.s\n\nprint(Square(4).area())\ntry:\n    Shape()\nexcept TypeError as e:\n    print(\"cannot:\", e)\n```\n\nChild `area()` ezhudhalana, adhuvum object create panna mudiyaadhu (TypeError).\n\nUse: team-la \"ellaa shapes-kum area() irukkanum\" nu rule force panna.",
+   "quiz": [
+    {
+     "q": "Abstract class-a direct-a instantiate panna enna aagum?",
+     "options": [
+      "TypeError",
+      "Work aagum",
+      "None return aagum",
+      "Child create aagum"
+     ],
+     "answer": 0,
+     "why": "Abstract methods irukkum pothu object create panna mudiyaadhu."
+    },
+    {
+     "q": "@abstractmethod sollradhu?",
+     "options": [
+      "Child class kandippa implement pannanum",
+      "Method private",
+      "Method static",
+      "Method delete"
+     ],
+     "answer": 0,
+     "why": "Contract force panna."
+    }
+   ]
+  },
+  {
+   "id": "dataclass",
+   "title": "Dataclasses",
+   "keywords": [
+    "dataclass",
+    "dataclasses",
+    "field",
+    "frozen"
+   ],
+   "body": "Dataclass = data mattum vachirukkura class-kku `__init__`, `__repr__`, `__eq__` thaanaga ezhudhidum.\n\n```python\nfrom dataclasses import dataclass, field\n\n@dataclass\nclass Part:\n    name: str\n    price: float\n    tags: list = field(default_factory=list)\n\np = Part(\"Clutch plate\", 2500.0)\nprint(p)\nprint(p == Part(\"Clutch plate\", 2500.0))\n```\n\n`field(default_factory=list)` — mutable default-a safe-a kudukka (lesson 4 bug avoid).\n\n`@dataclass(frozen=True)` — object create aana apparam maathaama lock.",
+   "quiz": [
+    {
+     "q": "Dataclass enna thaanaga ezhudhum?",
+     "options": [
+      "__init__, __repr__, __eq__",
+      "Database table",
+      "Tests",
+      "Imports"
+     ],
+     "answer": 0,
+     "why": "Boilerplate kuraikkum."
+    },
+    {
+     "q": "Mutable default (list) dataclass-la epdi kudukkanum?",
+     "options": [
+      "field(default_factory=list)",
+      "tags: list = []",
+      "tags = list",
+      "Kudukka koodaadhu"
+     ],
+     "answer": 0,
+     "why": "Direct [] default Python dataclass-la error-a thookkum."
+    }
+   ]
+  },
+  {
+   "id": "exceptions",
+   "title": "Custom exceptions",
+   "keywords": [
+    "exception",
+    "try",
+    "except",
+    "raise",
+    "custom error",
+    "finally"
+   ],
+   "body": "Exception = program-la error-a handle panna. Own problem-kku own exception class ezhudhalam (inheritance use).\n\n```python\nclass InsufficientFunds(Exception):\n    def __init__(self, needed):\n        super().__init__(\"Need \" + str(needed) + \" more\")\n        self.needed = needed\n\ndef withdraw(balance, amount):\n    if amount > balance:\n        raise InsufficientFunds(amount - balance)\n    return balance - amount\n\ntry:\n    withdraw(100, 250)\nexcept InsufficientFunds as e:\n    print(\"Sorry:\", e, e.needed)\nfinally:\n    print(\"done\")\n```\n\n`finally` error irundhaalum illaatiyum run aagum (file close, cleanup).\n\nTip: `except:` (empty) use pannaadheenga — ella errors-um silent-a vizhunguvum. Specific exception pidinga.",
+   "quiz": [
+    {
+     "q": "Custom exception-kku entha class-a inherit pannanum?",
+     "options": [
+      "Exception",
+      "object only",
+      "str",
+      "int"
+     ],
+     "answer": 0,
+     "why": "Exception-la irundhu inherit."
+    },
+    {
+     "q": "finally block eppo run aagum?",
+     "options": [
+      "Error irundhaalum illaatiyum",
+      "Error irundha mattum",
+      "Error illana mattum",
+      "Never"
+     ],
+     "answer": 0,
+     "why": "Cleanup-kku."
+    }
+   ]
+  },
+  {
+   "id": "mini-project",
+   "title": "Mini project: Garage manager",
+   "keywords": [
+    "project",
+    "practice",
+    "garage",
+    "bank account",
+    "example"
+   ],
+   "body": "Ellaa concepts-um serthu oru chinna program.\n\n```python\nfrom dataclasses import dataclass\n\nclass NotEnoughStock(Exception):\n    pass\n\n@dataclass\nclass Part:\n    name: str\n    price: float\n    stock: int = 0\n\nclass Garage:\n    def __init__(self):\n        self._parts = {}\n\n    def add(self, part):\n        self._parts[part.name] = part\n\n    def sell(self, name, qty):\n        part = self._parts[name]\n        if qty > part.stock:\n            raise NotEnoughStock(name)\n        part.stock -= qty\n        return part.price * qty\n\n    def __len__(self):\n        return len(self._parts)\n\ng = Garage()\ng.add(Part(\"Oil filter\", 250.0, 10))\nprint(len(g))\nprint(g.sell(\"Oil filter\", 3))\ntry:\n    g.sell(\"Oil filter\", 50)\nexcept NotEnoughStock as e:\n    print(\"stock illa:\", e)\n```\n\nPractice: (1) `__str__` serthunga, (2) `Garage`-kku `total_value()` method ezhudhunga, (3) `Part`-ku `Tyre` child class (size attribute) senju paarunga.\n\nIdhu unga Escape Tourisms-kum maathalam: Booking, Customer, Trip classes.",
+   "quiz": [
+    {
+     "q": "Garage class-la _parts yen underscore-oda?",
+     "options": [
+      "Internal data, velila thodaadha",
+      "Python requirement",
+      "Constant",
+      "Method"
+     ],
+     "answer": 0,
+     "why": "Encapsulation convention."
+    },
+    {
+     "q": "len(g) work aaga enna venum?",
+     "options": [
+      "__len__ method",
+      "length attribute",
+      "size()",
+      "__size__"
+     ],
+     "answer": 0,
+     "why": "len() = __len__."
+    }
+   ]
+  },
+  {
+   "id": "tips",
+   "title": "Common OOP mistakes and habits",
+   "keywords": [
+    "mistakes",
+    "best practice",
+    "tips",
+    "pep8",
+    "debug",
+    "testing"
+   ],
+   "body": "Beginners-ku common thappugal:\n\n1. `self` marandhuduradhu (method-la parameter-um, attribute-um).\n2. Mutable default arguments: `def f(x, items=[])` — bug. `items=None` vechu ullae `items = []`.\n3. Parent `__init__`-a super() vazhiya call pannaama irukkuradhu.\n4. Ella idathilum inheritance. Mudhalla \"HAS-A\" nu yosinga.\n5. Perisa class — onnu onnu velai mattum (single responsibility).\n\nGood habits:\n- Class peru `CamelCase`, method `snake_case`.\n- Chinna classes; meaningful names.\n- `print(obj)`-kaaga `__repr__` ezhudhunga — debug easy.\n- Test: `assert` illa `unittest`/`pytest` — class-a ezhudhina udane oru test.\n\nPractice plan: dhinam 30 minutes — oru lesson, oru chinna exercise, 'quiz me python' nu sollunga.",
+   "quiz": [
+    {
+     "q": "def f(x, items=[]) — enna problem?",
+     "options": [
+      "List ellaa calls-um share aagum",
+      "Syntax error",
+      "Speed kammi",
+      "Nothing"
+     ],
+     "answer": 0,
+     "why": "Default value function define aagum pothu oru dhadava create aagum."
+    },
+    {
+     "q": "Class peru convention?",
+     "options": [
+      "CamelCase",
+      "snake_case",
+      "UPPER",
+      "camelCase first small"
+     ],
+     "answer": 0,
+     "why": "PEP 8: classes CamelCase."
+    }
+   ]
+  }
+ ]
+}

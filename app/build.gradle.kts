@@ -13,8 +13,8 @@ android {
         applicationId = "com.monixa.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 32
-        versionName = "1.4.0"
+        versionCode = 33
+        versionName = "1.5.0"
     }
     // Fixed debug keystore in the repo so every GitHub Actions build signs with the
     // SAME key. Without this, each runner generates its own debug key and Android
@@ -49,6 +49,12 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+    // Teaching packs live once in /packs at the repo root and are copied into the APK.
+    sourceSets {
+        getByName("main") {
+            assets.srcDirs("$rootDir/packs")
+        }
     }
     buildFeatures {
         compose = true

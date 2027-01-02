@@ -276,7 +276,7 @@ class MainActivity : ComponentActivity() {
         ask(t)
     }
 
-    private fun setMode(m: MonixaMode) {
+    private fun changeMode(m: MonixaMode) {
         control.setMode(m)
         mode = m
         if (m == MonixaMode.OFF) {
@@ -369,7 +369,7 @@ class MainActivity : ComponentActivity() {
                 SettingsSheet(
                     memory = orchestrator.memoryStore(),
                     mode = mode,
-                    onMode = { setMode(it) },
+                    onMode = { changeMode(it) },
                     voiceLang = voiceLang,
                     onLang = {
                         orchestrator.memoryStore().setVoiceLang(it)

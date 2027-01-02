@@ -12,6 +12,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -338,30 +341,41 @@ class MainActivity : ComponentActivity() {
                 Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 14.dp)
             ) {
                 TopBar()
+                // Card closed: bars big in the middle. Card open: bars shrink into the top ~22%,
+                // the answer box gets the remaining ~78%.
+                val barsWidth by animateFloatAsState(if (showCard) 0.5f else 1f, tween(350), label = "barsWidth")
                 Column(
                     Modifier.weight(1f).fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    MonixaBars(
-                        state = voiceState,
-                        level = micLevel,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onOrbTap()
-                        }
-                    )
-                    Text(
-                        text = caption(),
-                        color = MX.TextDim,
-                        fontSize = 15.sp,
-                        letterSpacing = 0.5.sp
-                    )
-                    Spacer(Modifier.height(18.dp))
-                    AnimatedVisibility(visible = showCard) { AnswerCard() }
+                    Column(
+                        Modifier.weight(if (showCard) 0.22f else 1f).fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        MonixaBars(
+                            state = voiceState,
+                            level = micLevel,
+                            modifier = Modifier.fillMaxWidth(barsWidth).padding(horizontal = 4.dp).clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onOrbTap()
+                            }
+                        )
+                        Spacer(Modifier.height(if (showCard) 4.dp else 0.dp))
+                        Text(
+                            text = caption(),
+                            color = MX.TextDim,
+                            fontSize = if (showCard) 12.sp else 15.sp,
+                            letterSpacing = 0.5.sp
+                        )
+                    }
+                    if (showCard) {
+                        Spacer(Modifier.height(8.dp))
+                        Box(Modifier.weight(0.78f).fillMaxWidth().padding(bottom = 10.dp)) { AnswerCard() }
+                    }
                 }
                 InputBar()
             }
@@ -411,13 +425,23 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun TopBar() {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            // The MONIXA logo is the menu button: tap it to open the menu.
-            Box(
-                Modifier.glass(RoundedCornerShape(16.dp))
-                    .clickable { showSettings = true }
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
-                contentAlignment = Alignment.Center
-            ) { MonixaLogo(Modifier.width(46.dp)) }
+            // Logo + MONIXA letters = the menu button (no box around it).
+            Row(
+                Modifier.clip(RoundedCornerShape(12.dp)).clickable { showSettings = true }.padding(vertical = 6.dp, horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                MonixaLogo(Modifier.width(44.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    "MONIXA",
+                    style = TextStyle(
+                        brush = Brush.horizontalGradient(listOf(MX.Sky, MX.Violet)),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 5.sp
+                    )
+                )
+            }
             Spacer(Modifier.weight(1f))
             StatusPill()
         }
@@ -448,13 +472,13 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun AnswerCard() {
         Column(
-            Modifier.fillMaxWidth().glass(RoundedCornerShape(24.dp), strong = true).padding(18.dp)
+            Modifier.fillMaxSize().glass(RoundedCornerShape(24.dp), strong = true).padding(18.dp)
         ) {
             if (heard.isNotBlank()) {
                 Text(heard, color = MX.TextFaint, fontSize = 13.sp, maxLines = 2)
                 Spacer(Modifier.height(6.dp))
             }
-            Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Text(
                     text = if (answer.isBlank()) "…" else answer,
                     color = MX.Text,

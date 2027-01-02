@@ -100,8 +100,9 @@ class Orchestrator(context: Context) {
         // Local commands work with or without internet.
         offline.tryLocal(q)?.let { return Reply(it, if (isOnline()) "local" else "offline") }
 
-        if (!isOnline()) return Reply(OfflineBrain.OFFLINE_FALLBACK, "offline")
+        if (!isOnline()) return askLocalModel(q) ?: Reply(OfflineBrain.OFFLINE_FALLBACK, "offline")
         if (!memory.hasAnyBrainKey()) {
+            askLocalModel(q)?.let { return it }
             return Reply(
                 OfflineBrain.OFFLINE_FALLBACK +
                     "\n\n[Online-ku Gemini / OpenRouter / Groq key Settings-la add pannunga, appo internet search + smart answer kedaikkum.]",
@@ -122,10 +123,27 @@ class Orchestrator(context: Context) {
         val chatPrompt = if (glossary.isBlank()) q
         else "(User's own slang, written by the user: $glossary)\n\n$q"
         askCloud(chatPrompt)?.let { (text, mode) -> return Reply(text, mode) }
+        askLocalModel(q)?.let { return it }
         return Reply(
             OfflineBrain.OFFLINE_FALLBACK + "\n\n[Online brains fail aachu (Gemini/OpenRouter/Groq), offline answer thaan ithu.]",
             "offline"
         )
+    }
+
+    // ---------- offline AI model ----------
+
+    /** Small on-device model, used only when the cloud is not available. Null if no model downloaded. */
+    private fun askLocalModel(q: String): Reply? {
+        if (!LocalLlm.isReady(appContext)) return null
+        val facts = memory.allFacts().take(8).joinToString("; ")
+        val glossary = slang.glossary()
+        val system = "You are Monixa, a friendly personal voice assistant for an Indian user (Tamil / English mix, Munnar, Kerala). " +
+            "Answer briefly (max 4 short sentences) in the same language style the user writes in (simple English or Tanglish). " +
+            "If you are not sure, say so. Never invent facts about the user." +
+            (if (facts.isNotBlank()) " Things the user asked you to remember: $facts." else "") +
+            (if (glossary.isNotBlank()) " User's own slang: $glossary." else "")
+        val text = LocalLlm.generate(appContext, system, q) ?: return null
+        return Reply(text, "offline-ai")
     }
 
     // ---------- English practice ----------

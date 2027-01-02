@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.monixa.app.control.MonixaMode
+import com.monixa.app.brain.LocalLlm
 import com.monixa.app.knowledge.PackStore
 import com.monixa.app.knowledge.PackUpdater
 import com.monixa.app.memory.MemoryStore
@@ -170,6 +171,16 @@ fun SettingsSheet(
     var slangTick by remember { mutableStateOf(0) }
     var packs by remember { mutableStateOf(PackStore(context).teachPacks()) }
     var updating by remember { mutableStateOf(false) }
+    var llmTick by remember { mutableStateOf(0) }
+    var llmBusy by remember { mutableStateOf(false) }
+    val llmInstalled = remember(llmTick) { LocalLlm.installed(context) }
+    // While a download runs, refresh the progress text twice a second.
+    androidx.compose.runtime.LaunchedEffect(llmBusy) {
+        while (llmBusy) {
+            kotlinx.coroutines.delay(500)
+            llmTick++
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -255,6 +266,47 @@ fun SettingsSheet(
                 "Teaching works offline. Updates come from GitHub (Wi-Fi, once a day, or tap above).",
                 color = MX.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)
             )
+
+            SectionTitle("Offline AI model")
+            Text(
+                "A small AI that runs on this phone when there is no internet. Weaker than Gemini/GPT, Tamil is basic, phone gets warm. Download once on Wi-Fi.",
+                color = MX.TextFaint, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp)
+            )
+            if (llmInstalled != null) {
+                Row(
+                    Modifier.fillMaxWidth().glass(RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Installed: " + llmInstalled.label, color = MX.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+                Chip("Delete model", false, { LocalLlm.delete(context); llmTick++ })
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LocalLlm.MODELS.forEach { m ->
+                        Chip(
+                            if (llmBusy) (if (LocalLlm.progress >= 0) "Downloading ${LocalLlm.progress}%" else "Please wait...")
+                            else "Download: ${m.label} (~${m.approxMb} MB)",
+                            false,
+                            {
+                                if (!llmBusy) {
+                                    llmBusy = true
+                                    val handler = android.os.Handler(android.os.Looper.getMainLooper())
+                                    Thread {
+                                        val ok = LocalLlm.download(context, m)
+                                        handler.post {
+                                            llmBusy = false
+                                            llmTick++
+                                            Toast.makeText(context, if (ok) "Offline AI ready" else LocalLlm.status, Toast.LENGTH_LONG).show()
+                                        }
+                                    }.start()
+                                }
+                            },
+                            Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
 
             SectionTitle("My slang — stays on this phone")
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
